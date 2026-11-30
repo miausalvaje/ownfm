@@ -107,7 +107,7 @@ class Grad extends StatelessWidget {
       end: Alignment.bottomRight,
     ).createShader(r),
     blendMode: BlendMode.srcIn,
-    child: Text(text, style: style, maxLines: 1),
+    child: Text(text, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 }
 
@@ -121,17 +121,46 @@ class FitText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = style.fontSize ?? 20;
-    // Reducción aproximada según la longitud, para no partir palabras en tres líneas.
-    final len = text.length;
-    final scale = len <= 12 ? 1.0 : (len <= 20 ? 0.8 : (len <= 32 ? 0.62 : 0.5));
-    return Text(
-      text,
-      textAlign: align,
-      maxLines: maxLines,
-      overflow: TextOverflow.ellipsis,
-      style: style.copyWith(fontSize: size * scale),
+    final base = style.fontSize ?? 20;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final maxW = c.maxWidth.isFinite ? c.maxWidth : kCanvasW;
+        // Mide con el ancho real: baja el tamaño hasta que cabe en `maxLines` sin partir palabras.
+        var size = base;
+        while (size > 14 && !_fits(size, maxW)) {
+          size -= 1;
+        }
+        return Text(
+          text,
+          textAlign: align,
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(fontSize: size),
+        );
+      },
     );
+  }
+
+  bool _fits(double size, double maxW) {
+    final s = style.copyWith(fontSize: size);
+    final p = TextPainter(
+      text: TextSpan(text: text, style: s),
+      maxLines: maxLines,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: maxW);
+    final lines = !p.didExceedMaxLines;
+    p.dispose();
+    if (!lines) return false;
+    for (final w in text.split(RegExp(r'\s+'))) {
+      final wp = TextPainter(
+        text: TextSpan(text: w, style: s),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final ok = wp.width <= maxW;
+      wp.dispose();
+      if (!ok) return false;
+    }
+    return true;
   }
 }
 
@@ -238,9 +267,13 @@ class Pill extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[Icon(icon, size: 15, color: color), const SizedBox(width: 5)],
-        Text(
-          text,
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color),
+          ),
         ),
       ],
     ),

@@ -157,7 +157,7 @@ class PlaysSlide extends StatelessWidget {
           Reveal(
             t: a.t,
             end: 0.3,
-            child: Text(TW.lePisteAlPlay(d.year), style: wSub.copyWith(fontSize: 18)),
+            child: Text(TW.lePisteAlPlay(d.year), style: wSub.copyWith(fontSize: 18), textAlign: TextAlign.center),
           ),
           const SizedBox(height: 10),
           Reveal(
@@ -196,7 +196,7 @@ class PlaysSlide extends StatelessWidget {
             t: a.t,
             begin: 0.7,
             end: 1,
-            child: Text(TW.mediaDia(fmtDecimal(d.plays / days)), style: wSub),
+            child: Text(TW.mediaDia(fmtDecimal(d.plays / days)), style: wSub, textAlign: TextAlign.center),
           ),
           const Spacer(flex: 2),
           Footer(year: d.year),
@@ -225,7 +225,7 @@ class TimeSlide extends StatelessWidget {
           Reveal(
             t: a.t,
             end: 0.3,
-            child: Text(TW.tePasaste, style: wSub.copyWith(fontSize: 18)),
+            child: Text(TW.tePasaste, style: wSub.copyWith(fontSize: 18), textAlign: TextAlign.center),
           ),
           const SizedBox(height: 10),
           Reveal(
@@ -261,14 +261,17 @@ class TimeSlide extends StatelessWidget {
             t: a.t,
             begin: 0.55,
             end: 0.85,
-            child: Grad(equiv, style: wStyle(19, weight: FontWeight.w800)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Grad(equiv, style: wStyle(19, weight: FontWeight.w800)),
+            ),
           ),
           const SizedBox(height: 16),
           Reveal(
             t: a.t,
             begin: 0.65,
             end: 0.95,
-            child: Text(TW.diasConMusica(d.daysWithMusic, totalDays), style: wSub),
+            child: Text(TW.diasConMusica(d.daysWithMusic, totalDays), style: wSub, textAlign: TextAlign.center),
           ),
           if (d.peakHour != null) ...[
             const SizedBox(height: 6),
@@ -276,7 +279,7 @@ class TimeSlide extends StatelessWidget {
               t: a.t,
               begin: 0.72,
               end: 1,
-              child: Text(TW.horaPunta(d.peakHour!), style: wSub),
+              child: Text(TW.horaPunta(d.peakHour!), style: wSub, textAlign: TextAlign.center),
             ),
           ],
           const Spacer(flex: 2),
@@ -311,7 +314,7 @@ class WinnerSlide extends StatelessWidget {
           Reveal(
             t: a.t,
             end: 0.3,
-            child: Text(TW.ganador[kind]!, style: wSub.copyWith(fontSize: 18)),
+            child: Text(TW.ganador[kind]!, style: wSub.copyWith(fontSize: 18), textAlign: TextAlign.center),
           ),
           const Spacer(),
           Reveal(
@@ -345,7 +348,13 @@ class WinnerSlide extends StatelessWidget {
               t: a.t,
               begin: 0.42,
               end: 0.75,
-              child: Text(w.subtitle!, style: wSub.copyWith(fontSize: 17), textAlign: TextAlign.center, maxLines: 1),
+              child: Text(
+                w.subtitle!,
+                style: wSub.copyWith(fontSize: 17),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
           const SizedBox(height: 16),
@@ -353,9 +362,12 @@ class WinnerSlide extends StatelessWidget {
             t: a.t,
             begin: 0.5,
             end: 0.85,
-            child: Grad(
-              kind == 'track' ? TW.laPusiste(w.plays) : TW.escuchas(w.plays),
-              style: wStyle(26, weight: FontWeight.w900),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Grad(
+                kind == 'track' ? TW.laPusiste(w.plays) : TW.escuchas(w.plays),
+                style: wStyle(26, weight: FontWeight.w900),
+              ),
             ),
           ),
           if (kind == 'artist') ...[
@@ -364,7 +376,7 @@ class WinnerSlide extends StatelessWidget {
               t: a.t,
               begin: 0.6,
               end: 0.95,
-              child: Text(TW.pctDeTodo(fmtDecimal(pct)), style: wSub),
+              child: Text(TW.pctDeTodo(fmtDecimal(pct)), style: wSub, textAlign: TextAlign.center),
             ),
           ],
           const Spacer(),
@@ -403,7 +415,11 @@ class TopListSlide extends StatelessWidget {
             t: a.t,
             begin: 0.05,
             end: 0.35,
-            child: Text(TW.top5[kind]!, style: wStyle(40, weight: FontWeight.w900)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(TW.top5[kind]!, style: wStyle(40, weight: FontWeight.w900)),
+            ),
           ),
           const Spacer(),
           for (var i = 0; i < list.length; i++) ...[
@@ -492,7 +508,10 @@ class EvolutionSlide extends StatelessWidget {
           Reveal(
             t: a.t,
             end: 0.3,
-            child: Text(TW.asiFue, style: wStyle(36, weight: FontWeight.w900)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(TW.asiFue, style: wStyle(36, weight: FontWeight.w900)),
+            ),
           ),
           const SizedBox(height: 18),
           SizedBox(
@@ -619,7 +638,7 @@ class MonthSlide extends StatelessWidget {
           Reveal(
             t: a.t,
             end: 0.3,
-            child: Text(TW.tuMes, style: wSub.copyWith(fontSize: 18)),
+            child: Text(TW.tuMes, style: wSub.copyWith(fontSize: 18), textAlign: TextAlign.center),
           ),
           const SizedBox(height: 6),
           Reveal(
@@ -635,7 +654,11 @@ class MonthSlide extends StatelessWidget {
             t: a.t,
             begin: 0.25,
             end: 0.55,
-            child: Text(TW.escuchas(d.topMonthPlays), style: wStyle(22, weight: FontWeight.w800)),
+            child: Text(
+              TW.escuchas(d.topMonthPlays),
+              textAlign: TextAlign.center,
+              style: wStyle(22, weight: FontWeight.w800),
+            ),
           ),
           const Spacer(),
           Reveal(

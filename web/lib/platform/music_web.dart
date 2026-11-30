@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 
-/// Lista de canciones que suena de fondo sin reiniciarse entre diapositivas, con fundidos.
+/// Lista de canciones que suena de fondo, con fundidos. Cada diapositiva tiene su canción (`jump`); si una
+/// canción acaba antes de cambiar de diapositiva, sigue con la siguiente.
 class BackgroundMusic {
   BackgroundMusic(this._urls);
 
@@ -19,6 +21,22 @@ class BackgroundMusic {
 
   bool get muted => _muted;
   bool get available => _urls.isNotEmpty;
+
+  /// Posición de la canción que suena (para enseñar su título).
+  final ValueNotifier<int> index = ValueNotifier(0);
+
+  /// Pasa a la canción que toca a la diapositiva `slide` (la misma diapositiva, la misma canción).
+  void jump(int slide) {
+    final el = _el;
+    if (el == null || _urls.isEmpty) return;
+    final target = slide % _urls.length;
+    if (target == _i) return;
+    _i = target;
+    _failures = 0;
+    _fadingOut = false;
+    el.volume = 0;
+    _play();
+  }
 
   void start() {
     if (_urls.isEmpty || _el != null) return;
@@ -59,6 +77,7 @@ class BackgroundMusic {
   void _play() {
     final el = _el;
     if (el == null) return;
+    index.value = _i;
     el.src = _urls[_i];
     el.play().toDart.catchError((_) => null);
   }
@@ -102,6 +121,7 @@ class BackgroundMusic {
       el.load();
     }
     _el = null;
+    index.dispose();
   }
 }
 
