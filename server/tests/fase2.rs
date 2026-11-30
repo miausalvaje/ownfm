@@ -337,6 +337,24 @@ async fn ficha_de_artista_album_y_cancion() {
     // Otro usuario no ve la ficha de algo que no ha escuchado.
     let bea = app.login("bea", "clave").await;
     assert_eq!(app.get(&bea, &format!("/api/v1/detail/artists/{artist_id}")).await.0, 404);
+
+    // Búsqueda: sin distinguir mayúsculas, solo lo escuchado, de más a menos escuchado.
+    let (code, r) = app.get(&ana, "/api/v1/search?q=ROSA").await;
+    assert_eq!(code, 200, "{r}");
+    assert_eq!(r["artists"][0]["title"], "Rosalía");
+    assert_eq!(r["artists"][0]["plays"], 5);
+    assert_eq!(r["artists"][0]["id"], artist_id);
+    let (_, r) = app.get(&ana, "/api/v1/search?q=mal").await;
+    let titles: Vec<_> = r["albums"].as_array().unwrap().iter().map(|a| a["title"].as_str().unwrap()).collect();
+    assert_eq!(titles, vec!["El mal querer"]);
+    assert_eq!(r["tracks"][0]["title"], "Malamente");
+    assert_eq!(r["tracks"][0]["artist"], "Rosalía");
+    let (_, r) = app.get(&ana, "/api/v1/search?q=o&limit=3").await;
+    assert_eq!(r["tracks"].as_array().unwrap().len(), 0, "un solo carácter no busca");
+    let (_, r) = app.get(&ana, "/api/v1/search?q=%25%25").await;
+    assert_eq!(r["artists"].as_array().unwrap().len(), 0);
+    let (_, r) = app.get(&bea, "/api/v1/search?q=rosa").await;
+    assert_eq!(r["artists"].as_array().unwrap().len(), 0, "bea no ha escuchado a Rosalía");
 }
 
 fn recent(tracks: Vec<Value>, page: i64, total_pages: i64) -> Value {

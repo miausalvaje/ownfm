@@ -9,6 +9,7 @@ import 'screens/history.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
 import 'screens/profile.dart';
+import 'screens/search.dart';
 import 'screens/top.dart';
 import 'screens/wrapped_list.dart';
 import 'session.dart';
@@ -81,6 +82,10 @@ GoRouter buildRouter(Session session) => GoRouter(
               );
             },
           ),
+        GoRoute(
+          path: '/buscar',
+          pageBuilder: (_, s) => NoTransitionPage(child: SearchScreen(initial: s.uri.queryParameters['q'] ?? '')),
+        ),
         GoRoute(
           path: '/historial',
           pageBuilder: (_, _) => const NoTransitionPage(child: HistoryScreen()),

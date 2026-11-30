@@ -24,6 +24,7 @@ pub mod media;
 pub mod normalize;
 pub mod periods;
 pub mod scrobble;
+pub mod search;
 pub mod settings;
 pub mod state;
 pub mod stats;

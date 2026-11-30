@@ -97,6 +97,9 @@ class Api {
   /// Ficha de un artista, álbum o canción (`kind`: artists, albums, tracks).
   Future<Detail> detail(String kind, int id) async => Detail.fromJson(await get('/api/v1/detail/$kind/$id'));
 
+  /// Busca en lo escuchado: artistas, álbumes y canciones cuyo nombre contiene [q].
+  Future<SearchResults> search(String q) async => SearchResults.fromJson(await get('/api/v1/search', {'q': q}));
+
   Future<NowPlaying?> nowPlaying() async {
     final r = await get('/api/v1/now-playing');
     return r == null ? null : NowPlaying.fromJson(r);
@@ -371,4 +374,30 @@ class Detail {
   final List<DetailSub> topTracks;
   final List<DetailSub> topAlbums;
   final List<DetailRecent> recent;
+}
+
+class SearchResults {
+  SearchResults.fromJson(Map<String, dynamic> j)
+    : artists = _hits('artists', j['artists']),
+      albums = _hits('albums', j['albums']),
+      tracks = _hits('tracks', j['tracks']);
+
+  static List<TopItem> _hits(String kind, Object? l) => [
+    for (final h in (l as List? ?? const []))
+      TopItem(
+        kind: kind,
+        rank: 0,
+        id: _i(h['id']),
+        title: (h['title'] ?? '') as String,
+        artist: _s(h['artist']),
+        plays: _i(h['plays']),
+        cover: _s(h['cover']),
+      ),
+  ];
+
+  final List<TopItem> artists;
+  final List<TopItem> albums;
+  final List<TopItem> tracks;
+
+  bool get isEmpty => artists.isEmpty && albums.isEmpty && tracks.isEmpty;
 }

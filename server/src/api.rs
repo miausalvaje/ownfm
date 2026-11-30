@@ -16,7 +16,7 @@ use crate::{
     error::AppResult,
     export, jobs, lastfm, media,
     state::{AppState, NowPlaying},
-    stats, tokens, wrapped,
+    search, stats, tokens, wrapped,
 };
 
 pub fn router() -> Router<AppState> {
@@ -44,6 +44,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/stats", get(stats::get_stats))
         .route("/api/v1/top/{kind}", get(stats::get_top))
         .route("/api/v1/detail/{kind}/{id}", get(detail::get_detail))
+        .route("/api/v1/search", get(search::search))
         .route("/api/v1/media/cover/{id}", get(media::cover))
         .route("/api/v1/media/artist/{id}", get(media::artist))
         .route("/api/v1/media/stream/{song_id}", get(media::stream))

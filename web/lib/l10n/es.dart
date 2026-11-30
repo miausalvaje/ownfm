@@ -96,6 +96,12 @@ class T {
   static const noEncontrado = 'No hay escuchas tuyas de esto.';
   static const queDiaEscuchas = 'Qué día escuchas';
 
+  // Buscar
+  static const buscar = 'Buscar';
+  static const buscarPista = 'Artista, álbum o canción';
+  static const buscarExplica = 'Busca entre lo que has escuchado y abre su ficha.';
+  static const sinResultados = 'Nada de lo que has escuchado se llama así.';
+
   // Perfil
   static String miembroDesde(String f) => 'En OwnFM desde $f';
   static const enTotal = 'En total';

@@ -52,6 +52,7 @@ class AppShell extends StatelessWidget {
       title: const Logo(),
       toolbarHeight: 60,
       actions: [
+        IconButton(tooltip: T.buscar, icon: const Icon(Icons.search_rounded), onPressed: () => context.go('/buscar')),
         IconButton(
           tooltip: T.navAjustes,
           icon: const Icon(Icons.tune_rounded),
@@ -101,6 +102,11 @@ class AppShell extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      IconButton(
+                        tooltip: T.buscar,
+                        icon: const Icon(Icons.search_rounded),
+                        onPressed: () => context.go('/buscar'),
+                      ),
                       IconButton(
                         tooltip: T.navAjustes,
                         icon: const Icon(Icons.tune_rounded),
