@@ -9,6 +9,8 @@ String origin() => 'http://localhost:8090';
 
 void redirectTo(String url) {}
 
+bool historyBack() => false;
+
 void download(String url) {}
 
 Future<UploadResult?> pickAndUpload(String url, String accept) async => null;

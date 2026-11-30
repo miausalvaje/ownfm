@@ -3,9 +3,28 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../format.dart';
+import '../screens/detail.dart' show openDetail;
 import '../theme.dart';
 import 'common.dart';
 import 'cover.dart';
+
+/// Hace pulsable un elemento de un top: abre su ficha.
+class _Tappable extends StatelessWidget {
+  const _Tappable({required this.item, required this.child, this.radius = 12});
+  final TopItem item;
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(radius),
+      onTap: item.id > 0 ? () => openDetail(context, item.kind, item.id) : null,
+      child: child,
+    ),
+  );
+}
 
 /// Fila de canción: posición, portada, título, artista · álbum y escuchas con barra.
 class TrackRow extends StatelessWidget {
@@ -17,39 +36,42 @@ class TrackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sub = [item.artist, item.album].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          RankText(item.rank),
-          const SizedBox(width: 8),
-          Cover(url: item.cover, seed: item.album ?? item.title, size: 48),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: C.muted, fontSize: 13),
-                ),
-                const SizedBox(height: 6),
-                PlaysBar(value: item.plays, max: maxPlays),
-              ],
+    return _Tappable(
+      item: item,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            RankText(item.rank),
+            const SizedBox(width: 8),
+            Cover(url: item.cover, seed: item.album ?? item.title, size: 48),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: C.muted, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  PlaysBar(value: item.plays, max: maxPlays),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          PlaysCount(item.plays),
-        ],
+            const SizedBox(width: 12),
+            PlaysCount(item.plays),
+          ],
+        ),
       ),
     ).animate().fadeIn(duration: 250.ms, delay: (20 * index).ms);
   }
@@ -103,36 +125,40 @@ class AlbumCard extends StatelessWidget {
   final int index;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Stack(
-          children: [
-            Cover(url: item.cover, seed: item.title, size: width, radius: 14),
-            Positioned(left: 8, top: 8, child: RankBadge(item.rank)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          item.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        Text(
-          item.artist ?? '',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: C.muted, fontSize: 13),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '${fmtInt(item.plays)} escuchas',
-          style: const TextStyle(color: C.accent2, fontSize: 12, fontWeight: FontWeight.w600),
-        ),
-      ],
+  Widget build(BuildContext context) => _Tappable(
+    item: item,
+    radius: 14,
+    child: SizedBox(
+      width: width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              Cover(url: item.cover, seed: item.title, size: width, radius: 14),
+              Positioned(left: 8, top: 8, child: RankBadge(item.rank)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            item.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          Text(
+            item.artist ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: C.muted, fontSize: 13),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${fmtInt(item.plays)} escuchas',
+            style: const TextStyle(color: C.accent2, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
     ),
   ).animate().fadeIn(duration: 300.ms, delay: (30 * index).ms).slideY(begin: 0.06, end: 0);
 }
@@ -146,27 +172,31 @@ class ArtistBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      SizedBox(
-            width: size,
-            child: Column(
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    ArtistAvatar(name: item.title, image: item.cover, covers: item.covers, size: size),
-                    Positioned(left: 0, top: 0, child: RankBadge(item.rank)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                Text('${fmtInt(item.plays)} escuchas', style: const TextStyle(color: C.muted, fontSize: 12)),
-              ],
+      _Tappable(
+            item: item,
+            radius: size / 2,
+            child: SizedBox(
+              width: size,
+              child: Column(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ArtistAvatar(name: item.title, image: item.cover, covers: item.covers, size: size),
+                      Positioned(left: 0, top: 0, child: RankBadge(item.rank)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text('${fmtInt(item.plays)} escuchas', style: const TextStyle(color: C.muted, fontSize: 12)),
+                ],
+              ),
             ),
           )
           .animate()
@@ -182,32 +212,35 @@ class ArtistRow extends StatelessWidget {
   final int index;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      children: [
-        RankText(item.rank),
-        const SizedBox(width: 8),
-        ArtistAvatar(name: item.title, image: item.cover, covers: item.covers, size: 48),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              PlaysBar(value: item.plays, max: maxPlays),
-            ],
+  Widget build(BuildContext context) => _Tappable(
+    item: item,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          RankText(item.rank),
+          const SizedBox(width: 8),
+          ArtistAvatar(name: item.title, image: item.cover, covers: item.covers, size: 48),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                PlaysBar(value: item.plays, max: maxPlays),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        PlaysCount(item.plays),
-      ],
+          const SizedBox(width: 12),
+          PlaysCount(item.plays),
+        ],
+      ),
     ),
   ).animate().fadeIn(duration: 250.ms, delay: (20 * index).ms);
 }
@@ -220,39 +253,42 @@ class AlbumRow extends StatelessWidget {
   final int index;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      children: [
-        RankText(item.rank),
-        const SizedBox(width: 8),
-        Cover(url: item.cover, seed: item.title, size: 56),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                item.artist ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: C.muted, fontSize: 13),
-              ),
-              const SizedBox(height: 6),
-              PlaysBar(value: item.plays, max: maxPlays),
-            ],
+  Widget build(BuildContext context) => _Tappable(
+    item: item,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          RankText(item.rank),
+          const SizedBox(width: 8),
+          Cover(url: item.cover, seed: item.title, size: 56),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.artist ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: C.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 6),
+                PlaysBar(value: item.plays, max: maxPlays),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        PlaysCount(item.plays),
-      ],
+          const SizedBox(width: 12),
+          PlaysCount(item.plays),
+        ],
+      ),
     ),
   ).animate().fadeIn(duration: 250.ms, delay: (20 * index).ms);
 }

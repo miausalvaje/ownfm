@@ -82,6 +82,26 @@ class T {
     'import_file': 'Importada',
   };
 
+  // Fichas de artista, álbum y canción
+  static const tipoFicha = <String, String>{'artists': 'Artista', 'albums': 'Álbum', 'tracks': 'Canción'};
+  static const volver = 'Volver';
+  static const fichaPuesto = 'Puesto de siempre';
+  static const fichaPrimera = 'Primera escucha';
+  static const fichaUltima = 'Última escucha';
+  static const fichaCanciones = 'Canciones más escuchadas';
+  static const fichaAlbumes = 'Álbumes';
+  static const fichaApareceEn = 'Escuchada en';
+  static const fichaRecientes = 'Últimas escuchas';
+  static String fichaPorUnidad(String unit) => unit == 'year' ? 'Escuchas por año' : 'Escuchas por mes';
+  static const noEncontrado = 'No hay escuchas tuyas de esto.';
+  static const queDiaEscuchas = 'Qué día escuchas';
+
+  // Buscar
+  static const buscar = 'Buscar';
+  static const buscarPista = 'Artista, álbum o canción';
+  static const buscarExplica = 'Busca entre lo que has escuchado y abre su ficha.';
+  static const sinResultados = 'Nada de lo que has escuchado se llama así.';
+
   // Perfil
   static String miembroDesde(String f) => 'En OwnFM desde $f';
   static const enTotal = 'En total';

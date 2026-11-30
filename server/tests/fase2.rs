@@ -271,6 +271,92 @@ async fn estadisticas_por_periodo_y_tops() {
     assert_eq!(b["totals"]["plays"], 0);
 }
 
+#[tokio::test]
+async fn ficha_de_artista_album_y_cancion() {
+    let app = spawn().await;
+    let ana = app.login("ana", "secreto").await;
+    for (m, d) in [(1, 10), (3, 5), (3, 6)] {
+        app.add(ana.id, "Rosalía", "Saoko", "Motomami", last_year(m, d), Some(137_000)).await;
+    }
+    app.add(ana.id, "Rosalía", "Candy", "Motomami", last_year(3, 7), None).await;
+    app.add(ana.id, "Rosalía", "Malamente", "El mal querer", last_year(4, 1), Some(150_000)).await;
+    app.add(ana.id, "Bad Gyal", "Fiebre", "Slow Wine", last_year(7, 2), None).await;
+    app.add(ana.id, "Bad Gyal", "Fiebre", "Slow Wine", last_year(7, 3), None).await;
+
+    // Las ids salen del historial.
+    let (_, h) = app.get(&ana, "/api/v1/scrobbles?limit=50").await;
+    let saoko = h["items"].as_array().unwrap().iter().find(|s| s["track"] == "Saoko").unwrap().clone();
+    let (track_id, artist_id, album_id) = (
+        saoko["track_id"].as_i64().unwrap(),
+        saoko["artist_id"].as_i64().unwrap(),
+        saoko["album_id"].as_i64().unwrap(),
+    );
+
+    let (code, a) = app.get(&ana, &format!("/api/v1/detail/artists/{artist_id}")).await;
+    assert_eq!(code, 200, "{a}");
+    assert_eq!(a["title"], "Rosalía");
+    assert_eq!(a["plays"], 5);
+    assert_eq!(a["rank"], 1);
+    assert_eq!(a["first_played"], last_year(1, 10));
+    assert_eq!(a["last_played"], last_year(4, 1));
+    assert_eq!(a["top_tracks"][0]["title"], "Saoko");
+    assert_eq!(a["top_tracks"][0]["plays"], 3);
+    assert_eq!(a["top_albums"][0]["title"], "Motomami");
+    assert_eq!(a["top_albums"][0]["plays"], 4);
+    assert_eq!(a["top_albums"].as_array().unwrap().len(), 2);
+    assert_eq!(a["recent"][0]["track"], "Malamente");
+    assert_eq!(a["chart"]["unit"], "month");
+    let pts = a["chart"]["points"].as_array().unwrap();
+    assert_eq!(pts[0]["label"], format!("{}-01", Utc::now().year() - 1));
+    assert_eq!(pts.iter().map(|p| p["plays"].as_i64().unwrap()).sum::<i64>(), 5);
+    assert_eq!(pts[2]["plays"], 3, "marzo");
+
+    let (_, al) = app.get(&ana, &format!("/api/v1/detail/albums/{album_id}")).await;
+    assert_eq!(al["title"], "Motomami");
+    assert_eq!(al["artist"]["name"], "Rosalía");
+    assert_eq!(al["artist"]["id"], artist_id);
+    assert_eq!(al["plays"], 4);
+    assert_eq!(al["top_albums"].as_array().unwrap().len(), 0);
+    // Candy no tiene duración ni la canción la conoce: no suma.
+    assert_eq!(al["listening_ms"], 3 * 137_000);
+
+    let (_, t) = app.get(&ana, &format!("/api/v1/detail/tracks/{track_id}")).await;
+    assert_eq!(t["title"], "Saoko");
+    assert_eq!(t["album"]["title"], "Motomami");
+    assert_eq!(t["plays"], 3);
+    assert_eq!(t["rank"], 1);
+    assert_eq!(t["top_tracks"].as_array().unwrap().len(), 0);
+
+    // Fiebre (2 escuchas) va detrás de Saoko (3) en el top de siempre.
+    let fiebre = h["items"].as_array().unwrap().iter().find(|s| s["track"] == "Fiebre").unwrap();
+    let (_, f) = app.get(&ana, &format!("/api/v1/detail/tracks/{}", fiebre["track_id"])).await;
+    assert_eq!(f["rank"], 2);
+
+    assert_eq!(app.get(&ana, "/api/v1/detail/generos/1").await.0, 404);
+    assert_eq!(app.get(&ana, "/api/v1/detail/artists/999999").await.0, 404);
+    // Otro usuario no ve la ficha de algo que no ha escuchado.
+    let bea = app.login("bea", "clave").await;
+    assert_eq!(app.get(&bea, &format!("/api/v1/detail/artists/{artist_id}")).await.0, 404);
+
+    // Búsqueda: sin distinguir mayúsculas, solo lo escuchado, de más a menos escuchado.
+    let (code, r) = app.get(&ana, "/api/v1/search?q=ROSA").await;
+    assert_eq!(code, 200, "{r}");
+    assert_eq!(r["artists"][0]["title"], "Rosalía");
+    assert_eq!(r["artists"][0]["plays"], 5);
+    assert_eq!(r["artists"][0]["id"], artist_id);
+    let (_, r) = app.get(&ana, "/api/v1/search?q=mal").await;
+    let titles: Vec<_> = r["albums"].as_array().unwrap().iter().map(|a| a["title"].as_str().unwrap()).collect();
+    assert_eq!(titles, vec!["El mal querer"]);
+    assert_eq!(r["tracks"][0]["title"], "Malamente");
+    assert_eq!(r["tracks"][0]["artist"], "Rosalía");
+    let (_, r) = app.get(&ana, "/api/v1/search?q=o&limit=3").await;
+    assert_eq!(r["tracks"].as_array().unwrap().len(), 0, "un solo carácter no busca");
+    let (_, r) = app.get(&ana, "/api/v1/search?q=%25%25").await;
+    assert_eq!(r["artists"].as_array().unwrap().len(), 0);
+    let (_, r) = app.get(&bea, "/api/v1/search?q=rosa").await;
+    assert_eq!(r["artists"].as_array().unwrap().len(), 0, "bea no ha escuchado a Rosalía");
+}
+
 fn recent(tracks: Vec<Value>, page: i64, total_pages: i64) -> Value {
     json!({"recenttracks": {"track": tracks, "@attr": {"user": "AnaLfm", "page": page.to_string(), "totalPages": total_pages.to_string(), "perPage": "200", "total": "3"}}})
 }

@@ -23,7 +23,12 @@ const _dests = [
 ];
 
 int _indexFor(String path) {
-  if (path.startsWith('/top')) return 1;
+  if (path.startsWith('/top') ||
+      path.startsWith('/artista') ||
+      path.startsWith('/album') ||
+      path.startsWith('/cancion')) {
+    return 1;
+  }
   if (path.startsWith('/historial')) return 2;
   if (path.startsWith('/wrapped')) return 3;
   if (path.startsWith('/perfil') || path.startsWith('/ajustes') || path.startsWith('/admin')) return 4;
@@ -47,6 +52,7 @@ class AppShell extends StatelessWidget {
       title: const Logo(),
       toolbarHeight: 60,
       actions: [
+        IconButton(tooltip: T.buscar, icon: const Icon(Icons.search_rounded), onPressed: () => context.go('/buscar')),
         IconButton(
           tooltip: T.navAjustes,
           icon: const Icon(Icons.tune_rounded),
@@ -96,6 +102,11 @@ class AppShell extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      IconButton(
+                        tooltip: T.buscar,
+                        icon: const Icon(Icons.search_rounded),
+                        onPressed: () => context.go('/buscar'),
+                      ),
                       IconButton(
                         tooltip: T.navAjustes,
                         icon: const Icon(Icons.tune_rounded),

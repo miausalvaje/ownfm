@@ -12,7 +12,9 @@ import '../l10n/es.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/cover.dart';
 import '../widgets/top_items.dart';
+import 'detail.dart' show openDetail;
 
 /// Portada: estadísticas del periodo elegido, gráfica y los tres tops.
 class HomeScreen extends StatefulWidget {
@@ -180,6 +182,15 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
 
+    final hours = Panel(
+      title: T.cuandoEscuchas,
+      child: SizedBox(height: 130, child: HourChart(byHour: d.totals.byHour)),
+    );
+    final weekdays = Panel(
+      title: T.queDiaEscuchas,
+      child: SizedBox(height: 130, child: WeekdayChart(byWeekday: d.totals.byWeekday)),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -207,10 +218,19 @@ class _HomeScreenState extends State<HomeScreen> {
           artists,
         ],
         const SizedBox(height: 28),
-        Panel(
-          title: T.cuandoEscuchas,
-          child: SizedBox(height: 130, child: HourChart(byHour: d.totals.byHour)),
-        ),
+        if (wide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 3, child: hours),
+              const SizedBox(width: 20),
+              Expanded(flex: 2, child: weekdays),
+            ],
+          )
+        else ...[
+          hours,
+          if (d.totals.byWeekday.length == 7) ...[const SizedBox(height: 14), weekdays],
+        ],
       ],
     );
   }
@@ -221,44 +241,56 @@ class _NowPlayingCard extends StatelessWidget {
   final NowPlaying now;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: InkWell(
       borderRadius: BorderRadius.circular(16),
-      gradient: LinearGradient(colors: [C.accent.withValues(alpha: 0.22), C.accent2.withValues(alpha: 0.12)]),
-      border: Border.all(color: C.accent.withValues(alpha: 0.35)),
-    ),
-    child: Row(
-      children: [
-        const Icon(
-          Icons.graphic_eq_rounded,
-          color: C.accent,
-        ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleY(begin: 0.7, end: 1.1, duration: 700.ms),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                T.escuchandoAhora,
-                style: TextStyle(color: C.accent, fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-              Text(
-                now.track,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              Text(
-                [now.artist, now.album].whereType<String>().join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: C.muted, fontSize: 13),
-              ),
-            ],
-          ),
+      onTap: now.trackId == null ? null : () => openDetail(context, 'tracks', now.trackId!),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(colors: [C.accent.withValues(alpha: 0.22), C.accent2.withValues(alpha: 0.12)]),
+          border: Border.all(color: C.accent.withValues(alpha: 0.35)),
         ),
-      ],
+        child: Row(
+          children: [
+            if (now.cover != null) ...[
+              Cover(url: now.cover, seed: now.album ?? now.track, size: 44),
+              const SizedBox(width: 12),
+            ],
+            const Icon(
+              Icons.graphic_eq_rounded,
+              color: C.accent,
+            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleY(begin: 0.7, end: 1.1, duration: 700.ms),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    T.escuchandoAhora,
+                    style: TextStyle(color: C.accent, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    now.track,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    [now.artist, now.album].whereType<String>().join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: C.muted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            if (now.trackId != null) const Icon(Icons.chevron_right_rounded, color: C.muted),
+          ],
+        ),
+      ),
     ),
   );
 }
@@ -607,6 +639,64 @@ class HourChart extends StatelessWidget {
                   width: 7,
                   color: byHour[h] == maxV && maxV > 0 ? C.accent : C.accent.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(3),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Escuchas por día de la semana (0 = lunes).
+class WeekdayChart extends StatelessWidget {
+  const WeekdayChart({super.key, required this.byWeekday});
+  final List<int> byWeekday;
+
+  @override
+  Widget build(BuildContext context) {
+    if (byWeekday.length != 7) return const SizedBox.shrink();
+    final maxV = byWeekday.fold<int>(0, math.max);
+    return BarChart(
+      BarChartData(
+        maxY: maxV == 0 ? 1 : maxV * 1.1,
+        alignment: BarChartAlignment.spaceAround,
+        gridData: const FlGridData(show: false),
+        borderData: FlBorderData(show: false),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(),
+          rightTitles: const AxisTitles(),
+          leftTitles: const AxisTitles(),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 20,
+              getTitlesWidget: (v, meta) => SideTitleWidget(
+                meta: meta,
+                child: Text(diasCortos[v.toInt() % 7], style: const TextStyle(color: C.muted, fontSize: 10.5)),
+              ),
+            ),
+          ),
+        ),
+        barTouchData: BarTouchData(
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => C.surface2,
+            getTooltipItem: (g, _, rod, _) => BarTooltipItem(
+              '${diasSemana[g.x % 7]} · ${fmtInt(rod.toY)}',
+              const TextStyle(color: C.text, fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+        barGroups: [
+          for (var i = 0; i < 7; i++)
+            BarChartGroupData(
+              x: i,
+              barRods: [
+                BarChartRodData(
+                  toY: byWeekday[i].toDouble(),
+                  width: 16,
+                  color: byWeekday[i] == maxV && maxV > 0 ? C.accent2 : C.accent2.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ],
             ),

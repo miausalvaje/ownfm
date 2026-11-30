@@ -53,6 +53,8 @@ Periodos (`period`): `this_week`, `last_week`, `this_month`, `last_month`, `this
 |---|---|---|
 | `GET /api/v1/stats` | `?period=this_week&limit=10` | `{period, chart, totals, top_albums, top_tracks, top_artists}` |
 | `GET /api/v1/top/{albums\|tracks\|artists}` | `?period=&limit=50&page=1` | `{period, page, limit, total, items}` |
+| `GET /api/v1/detail/{artists\|albums\|tracks}/{id}` | — | ficha de siempre (ver abajo) |
+| `GET /api/v1/search` | `?q=&limit=8` | `{artists, albums, tracks}`: lo escuchado cuyo nombre contiene `q` (mín. 2 caracteres), `[{id, title, artist, plays, cover}]` |
 
 - `period`: `{key, timezone, from, to, unit, previous}`. `from`/`to` en segundos Unix (UTC), `to` excluido. En los periodos en curso, `to` es el final del periodo. `unit`: `day` (semanas y meses), `month` (años y «siempre» de hasta 36 meses), `year`. `previous` es el periodo con el que se compara; en los periodos en curso se recorta al mismo tiempo transcurrido.
 - `chart`: `[{label, start, end, plays}]`. `label`: `2026-11-23`, `2026-11` o `2026`, en hora local.
@@ -61,6 +63,8 @@ Periodos (`period`): `this_week`, `last_week`, `this_month`, `last_month`, `this
   - álbumes: `id, title, artist, cover`
   - canciones: `id, title, artist, album, album_id, cover, duration_ms` (el álbum con el que más se ha escuchado)
   - artistas: `id, name, image, covers[]` (hasta 4 portadas para hacer un collage si no hay imagen)
+- Ficha (`detail`), siempre con todo el historial del usuario: `kind, id, title, artist {id, name}` (álbumes y canciones), `album {id, title}` (canciones: el álbum con el que más se ha escuchado), `cover`, `image` y `covers[]` (artistas), `duration_ms`, `plays`, `listening_ms`, `first_played`, `last_played`, `rank` (posición en el top de siempre de su tipo), `chart {unit, points[{label, plays}]}` (meses locales desde la primera escucha hasta hoy; con más de 36 meses, años), `top_tracks[]` y `top_albums[]` (hasta 10, `{id, title, plays, cover}`) y `recent[]` (últimas 20). Da 404 si no existe o si el usuario nunca lo ha escuchado.
+- `GET /api/v1/scrobbles` incluye `track_id`, `artist_id` y `album_id` para abrir la ficha desde el historial.
 
 ### Imágenes
 

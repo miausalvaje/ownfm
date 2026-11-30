@@ -7,6 +7,7 @@ import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/cover.dart';
+import 'detail.dart' show openDetail;
 
 /// Historial de escuchas, agrupado por día y con carga al bajar.
 class HistoryScreen extends StatefulWidget {
@@ -159,50 +160,54 @@ class _ScrobbleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = fromUnix(s.playedAt);
     final src = s.source.startsWith('navidrome') ? null : T.fuente[s.source];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Cover(url: s.cover, seed: s.album ?? s.track, size: 46),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: s.trackId == null ? null : () => openDetail(context, 'tracks', s.trackId!),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Cover(url: s.cover, seed: s.album ?? s.track, size: 46),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.track,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [s.artist, s.album].whereType<String>().join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: C.muted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  s.track,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  fmtTime(d),
+                  style: const TextStyle(color: C.muted, fontFeatures: [FontFeature.tabularFigures()]),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  [s.artist, s.album].whereType<String>().join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: C.muted, fontSize: 13),
-                ),
+                if (src != null)
+                  Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(color: C.surface2, borderRadius: BorderRadius.circular(6)),
+                    child: Text(src, style: const TextStyle(fontSize: 10.5, color: C.muted)),
+                  ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                fmtTime(d),
-                style: const TextStyle(color: C.muted, fontFeatures: [FontFeature.tabularFigures()]),
-              ),
-              if (src != null)
-                Container(
-                  margin: const EdgeInsets.only(top: 4),
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(color: C.surface2, borderRadius: BorderRadius.circular(6)),
-                  child: Text(src, style: const TextStyle(fontSize: 10.5, color: C.muted)),
-                ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

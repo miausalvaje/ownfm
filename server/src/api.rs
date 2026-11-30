@@ -12,10 +12,10 @@ use sqlx::FromRow;
 use crate::{
     admin,
     auth::{self, CurrentUser},
-    connections,
+    connections, detail,
     error::AppResult,
-    export, jobs, lastfm, media,
-    state::{AppState, NowPlaying},
+    export, jobs, lastfm, media, normalize, search,
+    state::AppState,
     stats, tokens, wrapped,
 };
 
@@ -43,6 +43,8 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/now-playing", get(now_playing))
         .route("/api/v1/stats", get(stats::get_stats))
         .route("/api/v1/top/{kind}", get(stats::get_top))
+        .route("/api/v1/detail/{kind}/{id}", get(detail::get_detail))
+        .route("/api/v1/search", get(search::search))
         .route("/api/v1/media/cover/{id}", get(media::cover))
         .route("/api/v1/media/artist/{id}", get(media::artist))
         .route("/api/v1/media/stream/{song_id}", get(media::stream))
@@ -97,7 +99,8 @@ pub struct ScrobbleItem {
     pub album: Option<String>,
     pub duration_ms: Option<i64>,
     pub source: String,
-    #[serde(skip)]
+    pub track_id: i64,
+    pub artist_id: i64,
     pub album_id: Option<i64>,
     #[serde(skip)]
     pub cover_ref: Option<String>,
@@ -115,7 +118,7 @@ async fn scrobbles(
     let before = q.before.unwrap_or(i64::MAX);
     let mut items: Vec<ScrobbleItem> = sqlx::query_as(
         "SELECT s.id, s.played_at, a.name AS artist, t.title AS track, al.title AS album, \
-                COALESCE(s.duration_ms, t.duration_ms) AS duration_ms, s.source, s.album_id, al.cover_ref \
+                COALESCE(s.duration_ms, t.duration_ms) AS duration_ms, s.source, s.track_id, s.artist_id, s.album_id, al.cover_ref \
          FROM scrobbles s JOIN artists a ON a.id = s.artist_id JOIN tracks t ON t.id = s.track_id \
          LEFT JOIN albums al ON al.id = s.album_id \
          WHERE s.user_id = ? AND s.played_at < ? ORDER BY s.played_at DESC, s.id DESC LIMIT ?",
@@ -137,13 +140,41 @@ async fn scrobbles(
 }
 
 /// GET /api/v1/now-playing — lo que está sonando (se olvida a los 15 min o al terminar).
-async fn now_playing(State(st): State<AppState>, CurrentUser(u): CurrentUser) -> Json<Option<NowPlaying>> {
+/// Si ya se conoce, añade las ids de artista, canción y álbum y la portada para enlazar con su ficha.
+async fn now_playing(State(st): State<AppState>, CurrentUser(u): CurrentUser) -> AppResult<Json<Value>> {
     let np = st.now_playing.read().await.get(&u.id).cloned();
-    let fresh = np.filter(|n| {
+    let Some(n) = np.filter(|n| {
         let limit = n.duration_ms.map(|d| d / 1000 + 60).unwrap_or(900).min(3600);
         crate::db::now() - n.since <= limit
-    });
-    Json(fresh)
+    }) else {
+        return Ok(Json(Value::Null));
+    };
+    let mut v = serde_json::to_value(&n)?;
+    let ids: Option<(i64, Option<i64>)> = sqlx::query_as(
+        "SELECT ar.id, (SELECT t.id FROM tracks t WHERE t.artist_id = ar.id AND t.title_key = ?) \
+         FROM artists ar WHERE ar.name_key = ?",
+    )
+    .bind(normalize::key(&n.track))
+    .bind(normalize::key(&n.artist))
+    .fetch_optional(&st.db)
+    .await?;
+    if let Some((artist_id, track_id)) = ids {
+        v["artist_id"] = json!(artist_id);
+        v["track_id"] = json!(track_id);
+        if let Some(album) = &n.album {
+            let al: Option<(i64, Option<String>)> =
+                sqlx::query_as("SELECT id, cover_ref FROM albums WHERE artist_id = ? AND title_key = ?")
+                    .bind(artist_id)
+                    .bind(normalize::key(album))
+                    .fetch_optional(&st.db)
+                    .await?;
+            if let Some((album_id, cover_ref)) = al {
+                v["album_id"] = json!(album_id);
+                v["cover"] = json!(cover_ref.map(|_| format!("/api/v1/media/cover/{album_id}")));
+            }
+        }
+    }
+    Ok(Json(v))
 }
 
 #[cfg(test)]

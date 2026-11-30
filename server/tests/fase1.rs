@@ -317,6 +317,12 @@ async fn escuchas_desde_navidrome() {
     assert_eq!(h["items"][1]["album"], "Motomami");
     assert_eq!(h["items"][1]["source"], "navidrome");
     assert_eq!(app.get(&ana, "/api/v1/now-playing").await.1, Value::Null, "al guardar, se borra lo que sonaba");
+    // Una canción ya conocida sale con sus ids para enlazar con la ficha.
+    assert_eq!(app.submit(&tok, "playing_now", "Saoko", None).await.status(), 200);
+    let (_, np) = app.get(&ana, "/api/v1/now-playing").await;
+    assert_eq!(np["track_id"], h["items"][1]["track_id"]);
+    assert_eq!(np["artist_id"], h["items"][1]["artist_id"]);
+    assert_eq!(np["album_id"], h["items"][1]["album_id"]);
 
     // Peticiones mal formadas → 400 como ListenBrainz
     let r = app

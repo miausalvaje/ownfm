@@ -1010,6 +1010,18 @@
                           "source": {
                             "type": "string"
                           },
+                          "track_id": {
+                            "type": "integer"
+                          },
+                          "artist_id": {
+                            "type": "integer"
+                          },
+                          "album_id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "cover": {
                             "type": [
                               "string",
@@ -1103,6 +1115,32 @@
                     "since": {
                       "type": "integer",
                       "description": "segundos Unix (UTC)"
+                    },
+                    "artist_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "si el artista ya tiene escuchas"
+                    },
+                    "track_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "si la canción ya tiene escuchas (para abrir su ficha)"
+                    },
+                    "album_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "cover": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 }
@@ -1316,6 +1354,393 @@
               "type": "integer",
               "default": 1
             }
+          }
+        ]
+      }
+    },
+    "/api/v1/detail/{kind}/{id}": {
+      "get": {
+        "tags": [
+          "Estadísticas"
+        ],
+        "summary": "Ficha de un artista, álbum o canción (de siempre, solo escuchas propias)",
+        "description": "404 si no existe o si el usuario nunca lo ha escuchado. La gráfica va por meses locales desde la primera escucha hasta hoy; con más de 36 meses, por años.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "artists",
+                        "albums",
+                        "tracks"
+                      ]
+                    },
+                    "id": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "artist": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "description": "null en artistas"
+                    },
+                    "album": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "description": "solo canciones: el álbum con el que más se ha escuchado"
+                    },
+                    "cover": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "image": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "solo artistas"
+                    },
+                    "covers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "artistas: hasta 4 portadas para un collage"
+                    },
+                    "duration_ms": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "plays": {
+                      "type": "integer"
+                    },
+                    "listening_ms": {
+                      "type": "integer"
+                    },
+                    "first_played": {
+                      "type": "integer",
+                      "description": "segundos Unix (UTC)"
+                    },
+                    "last_played": {
+                      "type": "integer",
+                      "description": "segundos Unix (UTC)"
+                    },
+                    "rank": {
+                      "type": "integer",
+                      "description": "posición en el top de siempre de su tipo"
+                    },
+                    "chart": {
+                      "type": "object",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "month",
+                            "year"
+                          ]
+                        },
+                        "points": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "description": "YYYY-MM o YYYY"
+                              },
+                              "plays": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "top_tracks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "plays": {
+                            "type": "integer"
+                          },
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      },
+                      "description": "vacío en canciones"
+                    },
+                    "top_albums": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "plays": {
+                            "type": "integer"
+                          },
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      },
+                      "description": "vacío en álbumes"
+                    },
+                    "recent": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "played_at": {
+                            "type": "integer"
+                          },
+                          "track_id": {
+                            "type": "integer"
+                          },
+                          "track": {
+                            "type": "string"
+                          },
+                          "album_id": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "album": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "artists",
+                "albums",
+                "tracks"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "Estadísticas"
+        ],
+        "summary": "Buscar en el historial propio",
+        "description": "Artistas, álbumes y canciones que el usuario ha escuchado y cuyo nombre contiene `q` (sin distinguir mayúsculas). Con menos de 2 caracteres devuelve listas vacías.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "artists": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "artist": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "null en artistas"
+                          },
+                          "plays": {
+                            "type": "integer"
+                          },
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "imagen del artista o portada"
+                          }
+                        }
+                      }
+                    },
+                    "albums": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "artist": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "null en artistas"
+                          },
+                          "plays": {
+                            "type": "integer"
+                          },
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "imagen del artista o portada"
+                          }
+                        }
+                      }
+                    },
+                    "tracks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "artist": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "null en artistas"
+                          },
+                          "plays": {
+                            "type": "integer"
+                          },
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "imagen del artista o portada"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 8,
+              "maximum": 50
+            },
+            "description": "máximo de cada tipo"
           }
         ]
       }

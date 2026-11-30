@@ -33,12 +33,12 @@ const CACHE_MAX: usize = 1000;
 pub struct StatsCache(Mutex<HashMap<String, (Instant, Value)>>);
 
 impl StatsCache {
-    fn get(&self, k: &str) -> Option<Value> {
+    pub fn get(&self, k: &str) -> Option<Value> {
         let m = self.0.lock().unwrap();
         m.get(k).filter(|(t, _)| t.elapsed() < CACHE_TTL).map(|(_, v)| v.clone())
     }
 
-    fn put(&self, k: String, v: Value) {
+    pub fn put(&self, k: String, v: Value) {
         let mut m = self.0.lock().unwrap();
         if m.len() >= CACHE_MAX {
             m.retain(|_, (t, _)| t.elapsed() < CACHE_TTL);
@@ -50,7 +50,7 @@ impl StatsCache {
     }
 }
 
-async fn data_version(db: &Db, user_id: i64) -> sqlx::Result<(i64, i64)> {
+pub async fn data_version(db: &Db, user_id: i64) -> sqlx::Result<(i64, i64)> {
     sqlx::query_as("SELECT COUNT(*), COALESCE(MAX(id), 0) FROM scrobbles WHERE user_id = ?")
         .bind(user_id)
         .fetch_one(db)
@@ -299,7 +299,7 @@ fn range_col(from: i64, to: i64) -> &'static str {
 }
 
 /// Posición del primer elemento de la página: 1 + cuántos tienen estrictamente más escuchas.
-async fn first_rank(db: &Db, group_col: &str, user_id: i64, from: i64, to: i64, plays: i64) -> sqlx::Result<i64> {
+pub async fn first_rank(db: &Db, group_col: &str, user_id: i64, from: i64, to: i64, plays: i64) -> sqlx::Result<i64> {
     let col = match group_col {
         "album_id" => "album_id",
         "artist_id" => "artist_id",
