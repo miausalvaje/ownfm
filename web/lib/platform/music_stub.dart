@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
 
 /// Lista de canciones que suena de fondo sin reiniciarse entre diapositivas.
