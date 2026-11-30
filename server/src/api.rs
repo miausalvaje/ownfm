@@ -14,9 +14,9 @@ use crate::{
     auth::{self, CurrentUser},
     connections, detail,
     error::AppResult,
-    export, jobs, lastfm, media,
-    state::{AppState, NowPlaying},
-    search, stats, tokens, wrapped,
+    export, jobs, lastfm, media, normalize, search,
+    state::AppState,
+    stats, tokens, wrapped,
 };
 
 pub fn router() -> Router<AppState> {
@@ -140,13 +140,41 @@ async fn scrobbles(
 }
 
 /// GET /api/v1/now-playing — lo que está sonando (se olvida a los 15 min o al terminar).
-async fn now_playing(State(st): State<AppState>, CurrentUser(u): CurrentUser) -> Json<Option<NowPlaying>> {
+/// Si ya se conoce, añade las ids de artista, canción y álbum y la portada para enlazar con su ficha.
+async fn now_playing(State(st): State<AppState>, CurrentUser(u): CurrentUser) -> AppResult<Json<Value>> {
     let np = st.now_playing.read().await.get(&u.id).cloned();
-    let fresh = np.filter(|n| {
+    let Some(n) = np.filter(|n| {
         let limit = n.duration_ms.map(|d| d / 1000 + 60).unwrap_or(900).min(3600);
         crate::db::now() - n.since <= limit
-    });
-    Json(fresh)
+    }) else {
+        return Ok(Json(Value::Null));
+    };
+    let mut v = serde_json::to_value(&n)?;
+    let ids: Option<(i64, Option<i64>)> = sqlx::query_as(
+        "SELECT ar.id, (SELECT t.id FROM tracks t WHERE t.artist_id = ar.id AND t.title_key = ?) \
+         FROM artists ar WHERE ar.name_key = ?",
+    )
+    .bind(normalize::key(&n.track))
+    .bind(normalize::key(&n.artist))
+    .fetch_optional(&st.db)
+    .await?;
+    if let Some((artist_id, track_id)) = ids {
+        v["artist_id"] = json!(artist_id);
+        v["track_id"] = json!(track_id);
+        if let Some(album) = &n.album {
+            let al: Option<(i64, Option<String>)> =
+                sqlx::query_as("SELECT id, cover_ref FROM albums WHERE artist_id = ? AND title_key = ?")
+                    .bind(artist_id)
+                    .bind(normalize::key(album))
+                    .fetch_optional(&st.db)
+                    .await?;
+            if let Some((album_id, cover_ref)) = al {
+                v["album_id"] = json!(album_id);
+                v["cover"] = json!(cover_ref.map(|_| format!("/api/v1/media/cover/{album_id}")));
+            }
+        }
+    }
+    Ok(Json(v))
 }
 
 #[cfg(test)]

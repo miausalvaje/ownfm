@@ -287,11 +287,17 @@ class NowPlaying {
   NowPlaying.fromJson(Map<String, dynamic> j)
     : artist = j['artist'] as String,
       track = j['track'] as String,
-      album = _s(j['album']);
+      album = _s(j['album']),
+      trackId = _in(j['track_id']),
+      cover = _s(j['cover']);
 
   final String artist;
   final String track;
   final String? album;
+
+  /// Id de la canción si ya tiene escuchas guardadas (para abrir su ficha).
+  final int? trackId;
+  final String? cover;
 }
 
 /// Algo dentro de una ficha: canción o álbum con sus escuchas.

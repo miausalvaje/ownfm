@@ -1115,6 +1115,32 @@
                     "since": {
                       "type": "integer",
                       "description": "segundos Unix (UTC)"
+                    },
+                    "artist_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "si el artista ya tiene escuchas"
+                    },
+                    "track_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "si la canción ya tiene escuchas (para abrir su ficha)"
+                    },
+                    "album_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "cover": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   }
                 }

@@ -12,7 +12,9 @@ import '../l10n/es.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/cover.dart';
 import '../widgets/top_items.dart';
+import 'detail.dart' show openDetail;
 
 /// Portada: estadísticas del periodo elegido, gráfica y los tres tops.
 class HomeScreen extends StatefulWidget {
@@ -239,44 +241,56 @@ class _NowPlayingCard extends StatelessWidget {
   final NowPlaying now;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: InkWell(
       borderRadius: BorderRadius.circular(16),
-      gradient: LinearGradient(colors: [C.accent.withValues(alpha: 0.22), C.accent2.withValues(alpha: 0.12)]),
-      border: Border.all(color: C.accent.withValues(alpha: 0.35)),
-    ),
-    child: Row(
-      children: [
-        const Icon(
-          Icons.graphic_eq_rounded,
-          color: C.accent,
-        ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleY(begin: 0.7, end: 1.1, duration: 700.ms),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                T.escuchandoAhora,
-                style: TextStyle(color: C.accent, fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-              Text(
-                now.track,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              Text(
-                [now.artist, now.album].whereType<String>().join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: C.muted, fontSize: 13),
-              ),
-            ],
-          ),
+      onTap: now.trackId == null ? null : () => openDetail(context, 'tracks', now.trackId!),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(colors: [C.accent.withValues(alpha: 0.22), C.accent2.withValues(alpha: 0.12)]),
+          border: Border.all(color: C.accent.withValues(alpha: 0.35)),
         ),
-      ],
+        child: Row(
+          children: [
+            if (now.cover != null) ...[
+              Cover(url: now.cover, seed: now.album ?? now.track, size: 44),
+              const SizedBox(width: 12),
+            ],
+            const Icon(
+              Icons.graphic_eq_rounded,
+              color: C.accent,
+            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleY(begin: 0.7, end: 1.1, duration: 700.ms),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    T.escuchandoAhora,
+                    style: TextStyle(color: C.accent, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    now.track,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    [now.artist, now.album].whereType<String>().join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: C.muted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            if (now.trackId != null) const Icon(Icons.chevron_right_rounded, color: C.muted),
+          ],
+        ),
+      ),
     ),
   );
 }
