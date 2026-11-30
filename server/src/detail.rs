@@ -18,7 +18,7 @@ use crate::{
     db::Db,
     error::{AppError, AppResult},
     state::AppState,
-    stats::{first_rank, user_tz},
+    stats::{data_version, first_rank, user_tz},
 };
 
 /// Con más meses que estos, la gráfica pasa a años.
@@ -156,6 +156,12 @@ pub async fn get_detail(
     let kind = Kind::parse(&kind).ok_or(AppError::NotFound)?;
     let col = kind.col();
     let db = &st.db;
+    // Misma caché que las estadísticas: una escucha nueva cambia la versión y la invalida.
+    let (n, maxid) = data_version(db, u.id).await?;
+    let ck = format!("detail:{}:{}:{id}:{}:{n}:{maxid}", u.id, col, u.timezone);
+    if let Some(v) = st.stats_cache.get(&ck) {
+        return Ok(Json(v));
+    }
     let h = head(db, kind, id).await?.ok_or(AppError::NotFound)?;
 
     let (plays, first, last, ms): (i64, Option<i64>, Option<i64>, Option<i64>) =
@@ -239,7 +245,7 @@ pub async fn get_detail(
         if kind == Kind::Artist { top_albums.iter().filter_map(|a| a.cover.clone()).take(4).collect() } else { vec![] };
     let album = (kind == Kind::Track).then(|| top_albums.first().map(|a| json!({"id": a.id, "title": a.title})));
 
-    Ok(Json(json!({
+    let v = json!({
         "kind": match kind { Kind::Artist => "artists", Kind::Album => "albums", Kind::Track => "tracks" },
         "id": id,
         "title": h.title,
@@ -258,7 +264,9 @@ pub async fn get_detail(
         "top_tracks": top_tracks,
         "top_albums": top_albums,
         "recent": recent,
-    })))
+    });
+    st.stats_cache.put(ck, v.clone());
+    Ok(Json(v))
 }
 
 #[cfg(test)]
