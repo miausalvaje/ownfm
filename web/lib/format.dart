@@ -57,6 +57,9 @@ DateTime fromUnix(int s) => DateTime.fromMillisecondsSinceEpoch(s * 1000);
 /// «lun 23 nov».
 String fmtShortDate(DateTime d) => '${diasCortos[d.weekday - 1]} ${d.day} ${mesesCortos[d.month - 1]}';
 
+/// «23 nov 2026».
+String fmtMediumDate(DateTime d) => '${d.day} ${mesesCortos[d.month - 1]} ${d.year}';
+
 /// «23 de noviembre de 2026».
 String fmtLongDate(DateTime d) => '${d.day} de ${meses[d.month - 1]} de ${d.year}';
 

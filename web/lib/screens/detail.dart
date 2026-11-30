@@ -120,7 +120,7 @@ class _Body extends StatelessWidget {
       (T.escuchasMayus, fmtInt(d.plays), Icons.headphones_rounded),
       (T.tiempoEscuchado, fmtDuration(d.listeningMs), Icons.schedule_rounded),
       (T.fichaPuesto, '#${fmtInt(d.rank)}', Icons.emoji_events_rounded),
-      (T.fichaPrimera, fmtLongDate(fromUnix(d.firstPlayed)), Icons.flag_rounded),
+      (T.fichaPrimera, fmtMediumDate(fromUnix(d.firstPlayed)), Icons.flag_rounded),
       (T.fichaUltima, fmtRelative(fromUnix(d.lastPlayed)), Icons.history_rounded),
     ];
 
@@ -214,7 +214,8 @@ class _Body extends StatelessWidget {
               children: [
                 for (final (i, t) in tiles.indexed)
                   SizedBox(
-                    width: w,
+                    // En dos columnas, la última ocupa toda la fila si queda sola.
+                    width: cols == 2 && tiles.length.isOdd && i == tiles.length - 1 ? c.maxWidth : w,
                     child: _Tile(label: t.$1, value: t.$2, icon: t.$3),
                   ).animate().fadeIn(duration: 250.ms, delay: (40 * i).ms),
               ],
