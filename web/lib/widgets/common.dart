@@ -189,7 +189,7 @@ class Logo extends StatelessWidget {
       Text.rich(
         TextSpan(
           children: [
-            const TextSpan(text: 'Gorduras'),
+            const TextSpan(text: 'Own'),
             const TextSpan(
               text: 'FM',
               style: TextStyle(color: C.accent),

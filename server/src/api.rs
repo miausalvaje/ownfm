@@ -12,7 +12,7 @@ use sqlx::FromRow;
 use crate::{
     admin,
     auth::{self, CurrentUser},
-    connections,
+    connections, detail,
     error::AppResult,
     export, jobs, lastfm, media,
     state::{AppState, NowPlaying},
@@ -43,6 +43,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/now-playing", get(now_playing))
         .route("/api/v1/stats", get(stats::get_stats))
         .route("/api/v1/top/{kind}", get(stats::get_top))
+        .route("/api/v1/detail/{kind}/{id}", get(detail::get_detail))
         .route("/api/v1/media/cover/{id}", get(media::cover))
         .route("/api/v1/media/artist/{id}", get(media::artist))
         .route("/api/v1/media/stream/{song_id}", get(media::stream))
@@ -97,7 +98,8 @@ pub struct ScrobbleItem {
     pub album: Option<String>,
     pub duration_ms: Option<i64>,
     pub source: String,
-    #[serde(skip)]
+    pub track_id: i64,
+    pub artist_id: i64,
     pub album_id: Option<i64>,
     #[serde(skip)]
     pub cover_ref: Option<String>,
@@ -115,7 +117,7 @@ async fn scrobbles(
     let before = q.before.unwrap_or(i64::MAX);
     let mut items: Vec<ScrobbleItem> = sqlx::query_as(
         "SELECT s.id, s.played_at, a.name AS artist, t.title AS track, al.title AS album, \
-                COALESCE(s.duration_ms, t.duration_ms) AS duration_ms, s.source, s.album_id, al.cover_ref \
+                COALESCE(s.duration_ms, t.duration_ms) AS duration_ms, s.source, s.track_id, s.artist_id, s.album_id, al.cover_ref \
          FROM scrobbles s JOIN artists a ON a.id = s.artist_id JOIN tracks t ON t.id = s.track_id \
          LEFT JOIN albums al ON al.id = s.album_id \
          WHERE s.user_id = ? AND s.played_at < ? ORDER BY s.played_at DESC, s.id DESC LIMIT ?",

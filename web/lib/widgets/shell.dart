@@ -23,7 +23,12 @@ const _dests = [
 ];
 
 int _indexFor(String path) {
-  if (path.startsWith('/top')) return 1;
+  if (path.startsWith('/top') ||
+      path.startsWith('/artista') ||
+      path.startsWith('/album') ||
+      path.startsWith('/cancion')) {
+    return 1;
+  }
   if (path.startsWith('/historial')) return 2;
   if (path.startsWith('/wrapped')) return 3;
   if (path.startsWith('/perfil') || path.startsWith('/ajustes') || path.startsWith('/admin')) return 4;

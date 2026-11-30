@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'screens/admin.dart';
 import 'screens/connections.dart';
+import 'screens/detail.dart';
 import 'screens/history.dart';
 import 'screens/home.dart';
 import 'screens/login.dart';
@@ -69,6 +70,17 @@ GoRouter buildRouter(Session session) => GoRouter(
             );
           },
         ),
+        for (final (seg, kind) in const [('artista', 'artists'), ('album', 'albums'), ('cancion', 'tracks')])
+          GoRoute(
+            path: '/$seg/:id',
+            pageBuilder: (_, s) {
+              final id = int.tryParse(s.pathParameters['id'] ?? '') ?? 0;
+              return NoTransitionPage(
+                key: ValueKey('$kind$id'),
+                child: DetailScreen(kind: kind, id: id),
+              );
+            },
+          ),
         GoRoute(
           path: '/historial',
           pageBuilder: (_, _) => const NoTransitionPage(child: HistoryScreen()),

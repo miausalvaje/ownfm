@@ -8,6 +8,7 @@ pub mod config;
 pub mod connections;
 pub mod crypto;
 pub mod db;
+pub mod detail;
 pub mod dns;
 pub mod enrich;
 pub mod error;

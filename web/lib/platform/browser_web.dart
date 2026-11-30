@@ -24,6 +24,13 @@ String browserTimeZone() {
 
 String origin() => web.window.location.origin;
 
+/// Vuelve a la página anterior del navegador. `false` si no hay a dónde volver (se entró directo).
+bool historyBack() {
+  if (web.window.history.length <= 1) return false;
+  web.window.history.back();
+  return true;
+}
+
 void redirectTo(String url) => web.window.location.href = url;
 
 /// Descarga un fichero del propio servidor (la cookie de sesión va sola).

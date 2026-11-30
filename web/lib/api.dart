@@ -94,6 +94,9 @@ class Api {
     await get('/api/v1/scrobbles', {'limit': '$limit', if (before != null) 'before': '$before'}),
   );
 
+  /// Ficha de un artista, álbum o canción (`kind`: artists, albums, tracks).
+  Future<Detail> detail(String kind, int id) async => Detail.fromJson(await get('/api/v1/detail/$kind/$id'));
+
   Future<NowPlaying?> nowPlaying() async {
     final r = await get('/api/v1/now-playing');
     return r == null ? null : NowPlaying.fromJson(r);
@@ -249,9 +252,15 @@ class Scrobble {
       track = j['track'] as String,
       album = _s(j['album']),
       cover = _s(j['cover']),
-      source = (j['source'] ?? '') as String;
+      source = (j['source'] ?? '') as String,
+      trackId = _in(j['track_id']),
+      artistId = _in(j['artist_id']),
+      albumId = _in(j['album_id']);
 
   final int id;
+  final int? trackId;
+  final int? artistId;
+  final int? albumId;
   final int playedAt;
   final String artist;
   final String track;
@@ -280,4 +289,86 @@ class NowPlaying {
   final String artist;
   final String track;
   final String? album;
+}
+
+/// Algo dentro de una ficha: canción o álbum con sus escuchas.
+class DetailSub {
+  DetailSub.fromJson(Map<String, dynamic> j)
+    : id = _i(j['id']),
+      title = (j['title'] ?? '') as String,
+      plays = _i(j['plays']),
+      cover = _s(j['cover']);
+
+  final int id;
+  final String title;
+  final int plays;
+  final String? cover;
+}
+
+class DetailRecent {
+  DetailRecent.fromJson(Map<String, dynamic> j)
+    : playedAt = _i(j['played_at']),
+      trackId = _i(j['track_id']),
+      track = (j['track'] ?? '') as String,
+      albumId = _in(j['album_id']),
+      album = _s(j['album']),
+      cover = _s(j['cover']);
+
+  final int playedAt;
+  final int trackId;
+  final String track;
+  final int? albumId;
+  final String? album;
+  final String? cover;
+}
+
+/// Ficha de un artista, álbum o canción (`GET /api/v1/detail/{kind}/{id}`), siempre de todo el historial.
+class Detail {
+  Detail.fromJson(Map<String, dynamic> j)
+    : kind = j['kind'] as String,
+      id = _i(j['id']),
+      title = (j['title'] ?? '') as String,
+      artistId = j['artist'] == null ? null : _i(j['artist']['id']),
+      artist = j['artist'] == null ? null : _s(j['artist']['name']),
+      albumId = j['album'] == null ? null : _i(j['album']['id']),
+      album = j['album'] == null ? null : _s(j['album']['title']),
+      cover = _s(j['cover']),
+      image = _s(j['image']),
+      covers = [for (final c in (j['covers'] as List? ?? const [])) c as String],
+      durationMs = _in(j['duration_ms']),
+      plays = _i(j['plays']),
+      listeningMs = _i(j['listening_ms']),
+      firstPlayed = _i(j['first_played']),
+      lastPlayed = _i(j['last_played']),
+      rank = _i(j['rank']),
+      unit = (j['chart']?['unit'] ?? 'month') as String,
+      chart = [
+        for (final p in (j['chart']?['points'] as List? ?? const []))
+          ChartPoint(p['label'] as String, 0, _i(p['plays'])),
+      ],
+      topTracks = [for (final t in (j['top_tracks'] as List? ?? const [])) DetailSub.fromJson(t)],
+      topAlbums = [for (final t in (j['top_albums'] as List? ?? const [])) DetailSub.fromJson(t)],
+      recent = [for (final r in (j['recent'] as List? ?? const [])) DetailRecent.fromJson(r)];
+
+  final String kind;
+  final int id;
+  final String title;
+  final int? artistId;
+  final String? artist;
+  final int? albumId;
+  final String? album;
+  final String? cover;
+  final String? image;
+  final List<String> covers;
+  final int? durationMs;
+  final int plays;
+  final int listeningMs;
+  final int firstPlayed;
+  final int lastPlayed;
+  final int rank;
+  final String unit;
+  final List<ChartPoint> chart;
+  final List<DetailSub> topTracks;
+  final List<DetailSub> topAlbums;
+  final List<DetailRecent> recent;
 }

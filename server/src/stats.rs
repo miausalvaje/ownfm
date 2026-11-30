@@ -299,7 +299,7 @@ fn range_col(from: i64, to: i64) -> &'static str {
 }
 
 /// Posición del primer elemento de la página: 1 + cuántos tienen estrictamente más escuchas.
-async fn first_rank(db: &Db, group_col: &str, user_id: i64, from: i64, to: i64, plays: i64) -> sqlx::Result<i64> {
+pub async fn first_rank(db: &Db, group_col: &str, user_id: i64, from: i64, to: i64, plays: i64) -> sqlx::Result<i64> {
     let col = match group_col {
         "album_id" => "album_id",
         "artist_id" => "artist_id",
