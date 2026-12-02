@@ -149,6 +149,7 @@ class _WrappedPlayerScreenState extends State<WrappedPlayerScreen> with TickerPr
 
   void _go(int i) {
     setState(() => _i = i.clamp(0, _slides.length - 1));
+    _music?.jump(_i);
     _intro.forward(from: 0);
     if (_blockedByQuiz) {
       _progress.value = 0;
@@ -370,11 +371,19 @@ class _WrappedPlayerScreenState extends State<WrappedPlayerScreen> with TickerPr
           ),
         ),
         Positioned(top: 10, left: 10, right: 10, child: _progressBars()),
+        if (_music?.available ?? false)
+          Positioned(
+            top: 26,
+            left: 12,
+            width: 132,
+            child: _NowPlaying(music: _music!, songs: d.soundtrack),
+          ),
         Positioned(
           top: 20,
           right: 8,
           child: Row(
             children: [
+              if (_i > 0) _iconButton(Icons.arrow_back_rounded, TW.anterior, _prev),
               if (_music?.available ?? false)
                 _iconButton(
                   _muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
@@ -497,6 +506,49 @@ class _WrappedPlayerScreenState extends State<WrappedPlayerScreen> with TickerPr
       ),
     );
   }
+}
+
+/// Canción que suena ahora (la de la diapositiva), arriba a la izquierda.
+class _NowPlaying extends StatelessWidget {
+  const _NowPlaying({required this.music, required this.songs});
+  final BackgroundMusic music;
+  final List<WSong> songs;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ValueListenableBuilder<int>(
+      valueListenable: music.index,
+      builder: (_, i, _) {
+        if (i < 0 || i >= songs.length) return const SizedBox();
+        final s = songs[i];
+        return Row(
+          children: [
+            const Icon(Icons.music_note_rounded, size: 14, color: Colors.white70),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white),
+                  ),
+                  Text(
+                    s.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 class _StartView extends StatelessWidget {

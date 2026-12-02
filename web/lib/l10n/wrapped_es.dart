@@ -20,6 +20,7 @@ class TW {
   // Inicio
   static String tuWrapped(int y) => 'Tu $y en música';
   static const subeVolumen = 'Con música de tu Navidrome. Sube el volumen.';
+  static const anterior = 'Diapositiva anterior';
   static const sinMusica = 'Tus canciones no están en Navidrome: esta vez irá sin música.';
   static const empezar = 'Empezar';
 
