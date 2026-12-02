@@ -2555,6 +2555,13 @@
                       },
                       "scrobbles": {
                         "type": "integer"
+                      },
+                      "navidrome_url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Navidrome propio del usuario; null: el de la instancia"
                       }
                     }
                   }
@@ -2564,6 +2571,63 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Da de alta y aprueba a un usuario antes de su primer inicio de sesión (opcionalmente con su propio Navidrome)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "is_admin": {
+                    "type": "boolean"
+                  },
+                  "navidrome_url": {
+                    "type": "string",
+                    "description": "http(s)://servidor[:puerto][/ruta]; sin ella, el de la instancia"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nombre no válido o ya existe"
+          },
+          "403": {
+            "description": "Solo administradores"
           }
         }
       }
@@ -2606,6 +2670,10 @@
                   },
                   "is_admin": {
                     "type": "boolean"
+                  },
+                  "navidrome_url": {
+                    "type": "string",
+                    "description": "URL de su Navidrome; cadena vacía: el de la instancia. Cierra sus sesiones"
                   }
                 }
               }

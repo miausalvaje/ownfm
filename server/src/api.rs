@@ -66,7 +66,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/import/jobs/{id}/resume", post(jobs::resume))
         .route("/api/v1/export", get(export::export))
         .route("/api/v1/admin/lastfm", get(admin::get_lastfm).put(admin::put_lastfm).delete(admin::delete_lastfm))
-        .route("/api/v1/admin/users", get(admin::users))
+        .route("/api/v1/admin/users", get(admin::users).post(admin::create_user))
         .route("/api/v1/admin/users/{id}", patch(admin::patch_user))
 }
 

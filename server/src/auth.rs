@@ -165,7 +165,14 @@ pub async fn login(
         ));
     }
     let salt = crypto::random_salt();
-    let creds = Creds { u: username.clone(), t: crypto::subsonic_token(&req.password, &salt), s: salt };
+    // Un usuario dado de alta con su propio Navidrome inicia sesión contra ese.
+    let own_url: Option<(Option<String>,)> =
+        sqlx::query_as("SELECT navidrome_url FROM users WHERE username = ? COLLATE NOCASE")
+            .bind(&username)
+            .fetch_optional(&st.db)
+            .await?;
+    let url = own_url.and_then(|(u,)| u);
+    let creds = Creds { u: username.clone(), t: crypto::subsonic_token(&req.password, &salt), s: salt, url };
     drop(req.password);
 
     let info = match st.subsonic.login(&creds).await {

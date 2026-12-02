@@ -199,6 +199,18 @@ class T {
   static const usuarios = 'Usuarios';
   static const aprobado = 'Aprobado';
   static const admin = 'Admin';
+  static const nuevoUsuario = 'Nuevo usuario';
+  static const nuevoUsuarioExplica =
+      'Su nombre de usuario de Navidrome. Quedará aprobado y entrará con su contraseña de Navidrome. '
+      'Si tiene su propio Navidrome, pon su dirección; si no, usará el de esta instancia.';
+  static const urlNavidrome = 'Dirección de su Navidrome (opcional)';
+  static const urlNavidromeEjemplo = 'https://musica.ejemplo.com';
+  static const navidromeInstancia = 'Navidrome de la instancia';
+  static const cambiarNavidrome = 'Cambiar su Navidrome';
+  static const cambiarNavidromeExplica =
+      'Déjalo vacío para usar el Navidrome de la instancia. Tendrá que volver a iniciar sesión.';
+  static const nombreUsuario = 'Nombre de usuario';
+  static const crear = 'Crear';
 
   // Errores
   static const errorRed = 'No se pudo contactar con el servidor.';

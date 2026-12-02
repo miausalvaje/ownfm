@@ -12,6 +12,9 @@ pub struct Creds {
     pub u: String,
     pub t: String,
     pub s: String,
+    /// Navidrome propio del usuario; sin él se usa el de la instancia.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -51,9 +54,14 @@ impl Subsonic {
         &self.base
     }
 
+    /// Navidrome al que hablan estas credenciales: el propio del usuario o el de la instancia.
+    fn base_for<'a>(&'a self, creds: &'a Creds) -> &'a str {
+        creds.url.as_deref().unwrap_or(&self.base)
+    }
+
     /// Llama a `/rest/<método>` y devuelve el contenido de `subsonic-response` si el estado es `ok`.
     pub async fn call(&self, creds: &Creds, method: &str, params: &[(&str, &str)]) -> Result<Value, SubsonicError> {
-        let url = format!("{}/rest/{}", self.base, method);
+        let url = format!("{}/rest/{}", self.base_for(creds), method);
         let mut q: Vec<(&str, &str)> = vec![
             ("u", &creds.u),
             ("t", &creds.t),
@@ -90,7 +98,7 @@ impl Subsonic {
         method: &str,
         params: &[(&str, &str)],
     ) -> Result<(String, bytes::Bytes), SubsonicError> {
-        let url = format!("{}/rest/{}", self.base, method);
+        let url = format!("{}/rest/{}", self.base_for(creds), method);
         let mut q: Vec<(&str, &str)> = vec![
             ("u", &creds.u),
             ("t", &creds.t),
@@ -133,7 +141,7 @@ impl Subsonic {
         params: &[(&str, &str)],
         range: Option<&str>,
     ) -> Result<reqwest::Response, SubsonicError> {
-        let url = format!("{}/rest/stream", self.base);
+        let url = format!("{}/rest/stream", self.base_for(creds));
         let mut q: Vec<(&str, &str)> = vec![
             ("u", &creds.u),
             ("t", &creds.t),
