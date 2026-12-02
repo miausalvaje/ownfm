@@ -90,7 +90,7 @@ class TW {
   static const artistas = 'Artistas';
   static const canciones = 'Canciones';
   static const albumes = 'Álbumes';
-  static const diasConMusica = 'Días con música';
+  static const diasConMusicaEtiqueta = 'Días con música';
   static const topArtistasSiempre = 'Tus artistas de siempre';
   static const topAlbumesSiempre = 'Tus álbumes de siempre';
   static const topCancionesSiempre = 'Tus canciones de siempre';

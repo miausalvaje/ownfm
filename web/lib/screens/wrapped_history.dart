@@ -237,7 +237,7 @@ class _YearPanel extends StatelessWidget {
               _Stat(TW.escuchasTit, fmtInt(_n(year['plays']))),
               _Stat(TW.tiempo, fmtDuration(_n(year['ms']))),
               _Stat(TW.artistas, fmtInt(_n(year['artists']))),
-              _Stat(TW.diasConMusica, fmtInt(_n(year['days_with_music']))),
+              _Stat(TW.diasConMusicaEtiqueta, fmtInt(_n(year['days_with_music']))),
               if (change is num) _Stat(TW.frenteAlAnterior, fmtChange(change.toDouble())),
             ],
           ),
