@@ -334,3 +334,65 @@ async fn definitivo_automatico_del_año_anterior() {
         (Some(true), Some(1), Some(false))
     );
 }
+
+#[tokio::test]
+async fn wrapped_historia_todos_los_años_juntos() {
+    let app = spawn().await;
+    let ana = app.login("ana", "secreto").await;
+    let bea = app.login("bea", "clave").await;
+    seed(&app, ana.id).await;
+    // Hace dos años: Zahara, el único artista que suena en los dos años.
+    let old = chrono_tz::Europe::Madrid.with_ymd_and_hms(last_year() - 1, 5, 5, 12, 0, 0).unwrap().timestamp();
+    app.add(ana.id, "Zahara", "Berlín U5", "Puta", old).await;
+    app.add(ana.id, "Zahara", "Berlín U5", "Puta", old + 300).await;
+
+    let (code, h) = app.get(&ana, "/api/v1/wrapped/history").await;
+    assert_eq!(code, 200, "{h}");
+    let y = last_year();
+    assert_eq!((h["first_year"].as_i64(), h["last_year"].as_i64()), (Some(i64::from(y - 1)), Some(i64::from(y))));
+
+    // Datos base: de siempre y año a año.
+    assert_eq!(h["base"]["totals"]["plays"], 12);
+    assert_eq!(h["base"]["totals"]["artists"], 3);
+    assert_eq!(h["base"]["totals"]["years"], 2);
+    assert_eq!(h["base"]["top_artists"][0]["name"], "Rosalía");
+    let years = h["base"]["years"].as_array().unwrap();
+    assert_eq!(years.len(), 2, "solo años con escuchas");
+    assert_eq!((years[0]["year"].as_i64(), years[0]["plays"].as_i64()), (Some(i64::from(y - 1)), Some(2)));
+    assert_eq!(years[1]["plays"], 10);
+    assert_eq!(years[1]["ms"], 10 * 180_000);
+    assert_eq!(years[1]["days_with_music"], 5);
+    assert_eq!(years[1]["top_tracks"][0]["title"], "Saoko");
+
+    // Evolución: línea de tiempo continua, artistas nuevos y compañeros de siempre.
+    let ev = &h["evolution"];
+    let tl = ev["timeline"].as_array().unwrap();
+    assert_eq!(tl[0]["month"], 5, "empieza en el mes de la primera escucha");
+    assert_eq!(tl[0]["top_artist"], "Zahara");
+    assert!(tl.iter().any(|m| m["year"] == y && m["month"] == 7 && m["plays"] == 5 && m["top_artist"] == "Rosalía"));
+    assert_eq!(ev["years"][0]["new_artists"], 1);
+    assert_eq!(ev["years"][1]["new_artists"], 2);
+    assert_eq!(ev["years"][1]["top_artist"]["name"], "Rosalía");
+    assert_eq!(ev["companions"][0]["name"], "Zahara");
+    assert_eq!(ev["companions"][0]["years"], 2);
+
+    // Momentos: canción del año, día con más escuchas y primera escucha.
+    let m = &h["moments"];
+    assert_eq!(m["first_ever"]["artist"], "Zahara");
+    assert_eq!(m["first_ever"]["at"], old);
+    let my = &m["years"][1];
+    assert_eq!(my["song"]["title"], "Saoko");
+    assert_eq!(my["song"]["plays"], 4);
+    assert_eq!(my["song"]["first_played"], ly(7, 1, 0));
+    assert_eq!(my["top_day"]["plays"], 4);
+    assert_eq!(my["top_day"]["top_artist"], "Rosalía");
+    assert_eq!(my["first_play"]["title"], "Berlín U5");
+    assert_eq!(my["first_play"]["at"], ly(1, 15, 0));
+
+    // Sin escuchas: vacío, no error; y no se mezcla con el de otro usuario.
+    let (code, v) = app.get(&bea, "/api/v1/wrapped/history").await;
+    assert_eq!(code, 200, "{v}");
+    assert_eq!(v["base"]["years"].as_array().unwrap().len(), 0);
+    // La ruta fija no choca con /wrapped/{year}.
+    assert_eq!(app.get(&ana, &format!("/api/v1/wrapped/{y}")).await.0, 200);
+}

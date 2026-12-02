@@ -32,6 +32,7 @@ pub mod subsonic;
 pub mod tokens;
 pub mod web;
 pub mod wrapped;
+pub mod wrapped_history;
 
 use std::time::Duration;
 
