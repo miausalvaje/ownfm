@@ -112,7 +112,7 @@ async fn snap_artist(st: &AppState, user_id: i64, artist_id: i64, from: i64, to:
 }
 
 /// Artista más escuchado en un rango.
-async fn top_artist_in(db: &Db, user_id: i64, from: i64, to: i64, n: i64) -> sqlx::Result<Vec<(i64, String, i64)>> {
+pub(crate) async fn top_artist_in(db: &Db, user_id: i64, from: i64, to: i64, n: i64) -> sqlx::Result<Vec<(i64, String, i64)>> {
     sqlx::query_as(
         "SELECT ar.id, ar.name, t.c FROM (SELECT artist_id, COUNT(*) AS c, MAX(played_at) AS last FROM scrobbles \
          WHERE user_id = ? AND played_at >= ? AND played_at < ? GROUP BY artist_id ORDER BY c DESC, last DESC LIMIT ?) t \

@@ -68,6 +68,14 @@ class _WrappedListScreenState extends State<WrappedListScreen> {
               const Text(TW.explica, style: TextStyle(color: C.muted)),
               const SizedBox(height: 16),
               if (years.isEmpty) const Text(TW.sinAnios, style: TextStyle(color: C.muted)),
+              if (years.isNotEmpty) ...[
+                _HistoryCard(
+                  first: (years.last as Map<String, dynamic>)['year'] as int,
+                  last: (years.first as Map<String, dynamic>)['year'] as int,
+                  onOpen: () => context.go('/wrapped-historia'),
+                ),
+                const SizedBox(height: 12),
+              ],
               for (final y in years) ...[
                 _YearCard(
                   data: y as Map<String, dynamic>,
@@ -179,4 +187,43 @@ class _YearCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tarjeta que abre el Wrapped de todos los años juntos.
+class _HistoryCard extends StatelessWidget {
+  const _HistoryCard({required this.first, required this.last, required this.onOpen});
+  final int first;
+  final int last;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onOpen,
+      child: Ink(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: C.gradient),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    TW.historiaTitulo(first, last),
+                    style: const TextStyle(fontFamily: 'InterDisplay', fontSize: 26, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(TW.historiaTarjeta, style: TextStyle(color: Colors.white70, fontSize: 13)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 36, color: Colors.white),
+          ],
+        ),
+      ),
+    ),
+  );
 }

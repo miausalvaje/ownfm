@@ -76,4 +76,39 @@ class TW {
   static const silenciar = 'Silenciar';
   static const activarSonido = 'Activar sonido';
   static const cerrar = 'Cerrar';
+
+  // Wrapped de todos los años
+  static String historiaTitulo(int a, int b) => a == b ? 'Wrapped $a' : 'Wrapped $a–$b';
+  static const historiaExplica = 'Todos tus años juntos, ordenados por tipo de pregunta y no por año.';
+  static const historiaTarjeta = 'Todos tus años';
+  static const historiaVacia = 'Todavía no hay escuchas. Cuando las haya, aquí aparecerá tu historia.';
+  static const secDatos = 'Los datos';
+  static const secEvolucion = 'Cómo has cambiado';
+  static const secMomentos = 'Momentos concretos';
+  static const deSiempre = 'De siempre';
+  static const tiempo = 'Tiempo escuchado';
+  static const artistas = 'Artistas';
+  static const canciones = 'Canciones';
+  static const albumes = 'Álbumes';
+  static const diasConMusica = 'Días con música';
+  static const topArtistasSiempre = 'Tus artistas de siempre';
+  static const topAlbumesSiempre = 'Tus álbumes de siempre';
+  static const topCancionesSiempre = 'Tus canciones de siempre';
+  static const anioAAnio = 'Año a año';
+  static const lineaTiempo = 'Tu música mes a mes';
+  static const artistaDelAnio = 'Artista del año';
+  static String artistasNuevos(int n) => n == 1 ? '1 artista nuevo' : '${fmtInt(n)} artistas nuevos';
+  static const companeros = 'Los que siempre han estado';
+  static const companerosExplica = 'Artistas que han sonado en más años distintos.';
+  static String enAnios(int n, int t) => n == t ? 'Todos los años ($t)' : '$n de $t años';
+  static const primeraDeSiempre = 'Lo primero que escuchaste';
+  static const cancionDelAnio = 'Canción del año';
+  static String laPusisteDesde(int n, String fecha) =>
+      'La pusiste ${fmtInt(n)} ${n == 1 ? 'vez' : 'veces'}; la primera, el $fecha';
+  static const diaMasMusical = 'Tu día con más escuchas';
+  static String escuchasEseDia(int n) => '${fmtInt(n)} ${n == 1 ? 'escucha' : 'escuchas'}';
+  static String sobreTodo(String a) => 'Sobre todo $a';
+  static const primeraDelAnio = 'Tu primera escucha del año';
+  static const frenteAlAnterior = 'frente al año anterior';
+  static const tiempoEstimado = 'Tiempo estimado: hay escuchas sin duración conocida.';
 }

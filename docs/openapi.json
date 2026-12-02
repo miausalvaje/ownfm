@@ -1939,6 +1939,30 @@
         }
       }
     },
+    "/api/v1/wrapped/history": {
+      "get": {
+        "tags": [
+          "Wrapped"
+        ],
+        "summary": "Wrapped de todos los años juntos (no se guarda)",
+        "description": "Se calcula al pedirlo y se cachea hasta la siguiente escucha. Secciones: `base` (totales de siempre, tops y datos año a año), `evolution` (línea de tiempo mensual, artista y artistas nuevos de cada año, compañeros de siempre) y `moments` (primera escucha de siempre; por año, la canción del año, el día con más escuchas y la primera escucha). Sin escuchas devuelve `base.years` vacío.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/wrapped/{year}": {
       "get": {
         "tags": [

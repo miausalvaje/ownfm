@@ -16,7 +16,7 @@ use crate::{
     error::AppResult,
     export, jobs, lastfm, media, normalize, search,
     state::AppState,
-    stats, tokens, wrapped,
+    stats, tokens, wrapped, wrapped_history,
 };
 
 pub fn router() -> Router<AppState> {
@@ -50,6 +50,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/media/stream/{song_id}", get(media::stream))
         .route("/api/v1/wrapped", get(wrapped::list))
         .route("/api/v1/wrapped/image/{hash}", get(wrapped::image))
+        .route("/api/v1/wrapped/history", get(wrapped_history::get))
         .route("/api/v1/wrapped/{year}", get(wrapped::get))
         .route("/api/v1/wrapped/{year}/regenerate", post(wrapped::regenerate))
         .route("/api/v1/wrapped/answers/{id}", post(wrapped::answer))

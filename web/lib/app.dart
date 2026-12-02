@@ -11,6 +11,7 @@ import 'screens/login.dart';
 import 'screens/profile.dart';
 import 'screens/search.dart';
 import 'screens/top.dart';
+import 'screens/wrapped_history.dart';
 import 'screens/wrapped_list.dart';
 import 'session.dart';
 import 'theme.dart';
@@ -93,6 +94,10 @@ GoRouter buildRouter(Session session) => GoRouter(
         GoRoute(
           path: '/wrapped',
           pageBuilder: (_, _) => const NoTransitionPage(child: WrappedListScreen()),
+        ),
+        GoRoute(
+          path: '/wrapped-historia',
+          pageBuilder: (_, _) => const NoTransitionPage(child: WrappedHistoryScreen()),
         ),
         GoRoute(
           path: '/perfil',
