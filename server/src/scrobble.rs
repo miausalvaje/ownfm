@@ -103,7 +103,18 @@ async fn ingest_tx(tx: &mut Transaction<'_, Sqlite>, user_id: i64, l: &Listen) -
                 Some(name) if normalize::key(&name) != normalize::key(&artist) => {
                     upsert_artist(tx, &name, None).await?
                 }
-                _ => artist_id,
+                // Sin artista de álbum: si ya hay un álbum así de un artista que es parte de este
+                // («half•alive; Kimbra» → «half•alive»), es el mismo álbum.
+                _ => match crate::albums_merge::existing_album_artist(
+                    tx,
+                    &normalize::key(&artist),
+                    &normalize::key(&album),
+                )
+                .await?
+                {
+                    Some(id) => id,
+                    None => artist_id,
+                },
             };
             let cover = l.cover_url.as_deref().filter(|u| allowed_cover_url(u)).map(|u| format!("url:{u}"));
             Some(upsert_album(tx, album_artist_id, &album, l.release_mbid.as_deref(), cover.as_deref()).await?)
@@ -279,6 +290,33 @@ mod tests {
         assert_eq!(n, 3);
         let (t,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM tracks").fetch_one(&db).await.unwrap();
         assert_eq!(t, 2, "«Saoko» y «  SAOKO » son la misma canción");
+    }
+
+    #[tokio::test]
+    async fn colaboracion_entra_en_el_album_del_artista_principal() {
+        let db = crate::db::open_memory().await.unwrap();
+        let u = user(&db).await;
+        let mut a = listen("RUNAWAY", 1000);
+        a.artist = "half•alive".into();
+        a.album = Some("Now, Not Yet".into());
+        let mut b = listen("ice cold.", 2000);
+        b.artist = "half•alive; Kimbra".into();
+        b.album = Some("Now, Not Yet".into());
+        let mut c = listen("Otra", 3000);
+        c.artist = "Otro artista".into();
+        c.album = Some("Now, Not Yet".into());
+        for l in [&a, &b, &c] {
+            ingest(&db, u, l).await.unwrap();
+        }
+        let (albums,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM albums").fetch_one(&db).await.unwrap();
+        assert_eq!(albums, 2, "la colaboración se une al álbum de half•alive; «Otro artista» no");
+        let (en_uno,): (i64,) = sqlx::query_as(
+            "SELECT COUNT(DISTINCT album_id) FROM scrobbles WHERE track_id IN (SELECT id FROM tracks WHERE title IN ('RUNAWAY', 'ice cold.'))",
+        )
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        assert_eq!(en_uno, 1);
     }
 
     #[tokio::test]
