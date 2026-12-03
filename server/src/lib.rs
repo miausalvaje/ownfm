@@ -1,6 +1,7 @@
 //! OwnFM: estadísticas de escucha autoalojadas para Navidrome.
 
 pub mod admin;
+pub mod albums_merge;
 pub mod api;
 pub mod auth;
 pub mod backup;
@@ -87,6 +88,7 @@ pub fn spawn_background(st: &AppState) {
     tokio::spawn(jobs::run(st.clone()));
     tokio::spawn(lastfm::sync::run(st.clone()));
     tokio::spawn(enrich::run(st.clone()));
+    tokio::spawn(albums_merge::run(st.clone()));
     tokio::spawn(db::maintenance(st.db.clone()));
     tokio::spawn(wrapped::run(st.clone()));
     tokio::spawn(backup::run(st.clone()));
