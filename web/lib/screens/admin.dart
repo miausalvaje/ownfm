@@ -23,6 +23,8 @@ class _AdminScreenState extends State<AdminScreen> {
   bool _busy = false;
   final _key = TextEditingController();
   final _secret = TextEditingController();
+  final _newUser = TextEditingController();
+  final _newUrl = TextEditingController();
 
   @override
   void didChangeDependencies() {
@@ -34,6 +36,8 @@ class _AdminScreenState extends State<AdminScreen> {
   void dispose() {
     _key.dispose();
     _secret.dispose();
+    _newUser.dispose();
+    _newUrl.dispose();
     super.dispose();
   }
 
@@ -62,6 +66,41 @@ class _AdminScreenState extends State<AdminScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _editUrl(Map<String, dynamic> u) async {
+    final ctl = TextEditingController(text: (u['navidrome_url'] as String?) ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${T.cambiarNavidrome}: ${u['username']}'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: ctl,
+                autofocus: true,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: T.urlNavidrome, hintText: T.urlNavidromeEjemplo),
+              ),
+              const SizedBox(height: 8),
+              const Text(T.cambiarNavidromeExplica, style: TextStyle(color: C.muted, fontSize: 12.5)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text(T.cancelar)),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text(T.guardar)),
+        ],
+      ),
+    );
+    final url = ctl.text.trim();
+    ctl.dispose();
+    if (ok != true || !mounted) return;
+    await _run(() async => context.api.send('PATCH', '/api/v1/admin/users/${u['id']}', {'navidrome_url': url}));
   }
 
   @override
@@ -158,12 +197,18 @@ class _AdminScreenState extends State<AdminScreen> {
                                 children: [
                                   Text('${u['username']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                                   Text(
-                                    '${fmtInt(u['scrobbles'] as int)} ${T.escuchas}',
+                                    '${fmtInt(u['scrobbles'] as int)} ${T.escuchas} · ${u['navidrome_url'] ?? T.navidromeInstancia}',
                                     style: const TextStyle(color: C.muted, fontSize: 12.5),
                                   ),
                                 ],
                               ),
                             ),
+                            IconButton(
+                              tooltip: T.cambiarNavidrome,
+                              onPressed: _busy ? null : () => _editUrl(u as Map<String, dynamic>),
+                              icon: const Icon(Icons.dns_rounded),
+                            ),
+                            const SizedBox(width: 6),
                             _Toggle(
                               label: T.aprobado,
                               value: u['is_approved'] == true,
@@ -186,6 +231,47 @@ class _AdminScreenState extends State<AdminScreen> {
                           ],
                         ),
                       ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Panel(
+                title: T.nuevoUsuario,
+                subtitle: T.nuevoUsuarioExplica,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _newUser,
+                      decoration: const InputDecoration(labelText: T.nombreUsuario, isDense: true),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _newUrl,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        labelText: T.urlNavidrome,
+                        hintText: T.urlNavidromeEjemplo,
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() async {
+                                await context.api.send('POST', '/api/v1/admin/users', {
+                                  'username': _newUser.text.trim(),
+                                  'navidrome_url': _newUrl.text.trim(),
+                                });
+                                _newUser.clear();
+                                _newUrl.clear();
+                              }),
+                        child: const Text(T.crear),
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -136,5 +136,6 @@ Solo puede haber una importación en marcha por usuario. Las escuchas importadas
 | `GET /api/v1/admin/lastfm` | `{configured, source: "config"\|"settings"\|"none", api_key}` |
 | `PUT /api/v1/admin/lastfm` | `{api_key, api_secret}`: key de la instancia (el secret se guarda cifrado) |
 | `DELETE /api/v1/admin/lastfm` | |
-| `GET /api/v1/admin/users` | usuarios con su número de escuchas |
-| `PATCH /api/v1/admin/users/{id}` | `{is_approved?, is_admin?}`. Al quitar la aprobación se cierran sus sesiones |
+| `GET /api/v1/admin/users` | usuarios con su número de escuchas y su `navidrome_url` (`null` = el de la instancia) |
+| `POST /api/v1/admin/users` | `{username, is_admin?, navidrome_url?}`: da de alta y aprueba a un usuario antes de su primer inicio de sesión. Con `navidrome_url` (http/https) inicia sesión, ve portadas y audio contra su propio Navidrome; sin ella usa el de la instancia |
+| `PATCH /api/v1/admin/users/{id}` | `{is_approved?, is_admin?, navidrome_url?}` (`""` = el de la instancia). Al quitar la aprobación o cambiar su Navidrome se cierran sus sesiones |

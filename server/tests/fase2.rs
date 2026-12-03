@@ -37,6 +37,7 @@ fn subsonic(req: &Request) -> ResponseTemplate {
     let pass = match q.get("u").map(String::as_str) {
         Some("ana") => "secreto",
         Some("bea") => "clave",
+        Some("carla") => "propia",
         _ => "",
     };
     let ok = !pass.is_empty()
@@ -771,6 +772,8 @@ async fn administracion() {
     let ana = app.login("ana", "secreto").await;
     let bea = app.login("bea", "clave").await;
     assert_eq!(app.get(&bea, "/api/v1/admin/users").await.0, 403);
+    let new_body = || json!({"username": "nuevo"});
+    assert_eq!(app.send(&bea, reqwest::Method::POST, "/api/v1/admin/users", new_body()).await.0, 403);
     let (code, users) = app.get(&ana, "/api/v1/admin/users").await;
     assert_eq!(code, 200);
     assert_eq!(users.as_array().unwrap().len(), 2);
@@ -786,6 +789,55 @@ async fn administracion() {
         .send(&ana, reqwest::Method::PATCH, &format!("/api/v1/admin/users/{}", ana.id), json!({"is_admin": false}))
         .await;
     assert_eq!(code, 400);
+    // Crear un usuario: solo admin, sin duplicados (sin distinguir mayúsculas)
+    let post = |who, name: &str| {
+        let body = json!({"username": name});
+        app.send(who, reqwest::Method::POST, "/api/v1/admin/users", body)
+    };
+    assert_eq!(post(&ana, "nuevo").await.0, 200);
+    assert_eq!(post(&ana, "NUEVO").await.0, 400);
+    assert_eq!(post(&ana, "  ").await.0, 400);
+    let (_, users) = app.get(&ana, "/api/v1/admin/users").await;
+    let n = users.as_array().unwrap().iter().find(|u| u["username"] == "nuevo").unwrap();
+    assert_eq!(n["is_approved"], true);
+}
+
+#[tokio::test]
+async fn usuario_con_su_propio_navidrome() {
+    let app = spawn().await;
+    let ana = app.login("ana", "secreto").await;
+    let nd2 = MockServer::start().await;
+    Mock::given(method("GET")).respond_with(subsonic).mount(&nd2).await;
+    let post = |body: Value| app.send(&ana, reqwest::Method::POST, "/api/v1/admin/users", body);
+    // URL no válida
+    for bad in ["nada", "ftp://x", "http://u:p@x", "http://x/?a=1"] {
+        assert_eq!(post(json!({"username": "carla", "navidrome_url": bad})).await.0, 400, "{bad}");
+    }
+    let url = format!("{}/", nd2.uri());
+    let (code, created) = post(json!({"username": "carla", "navidrome_url": url})).await;
+    assert_eq!(code, 200);
+    let (_, users) = app.get(&ana, "/api/v1/admin/users").await;
+    let c = users.as_array().unwrap().iter().find(|u| u["username"] == "carla").unwrap();
+    assert_eq!(c["navidrome_url"].as_str(), Some(nd2.uri().as_str()), "se guarda sin la barra final");
+    // Entra contra su Navidrome, no contra el de la instancia
+    let before = app.nd.received_requests().await.unwrap().len();
+    let carla = app.login("carla", "propia").await;
+    assert_eq!(app.nd.received_requests().await.unwrap().len(), before);
+    assert!(!nd2.received_requests().await.unwrap().is_empty());
+    assert_eq!(app.get(&carla, "/api/v1/me").await.0, 200);
+    // Las portadas y el resto de llamadas también van a su Navidrome
+    let creds = ownfm::auth::navidrome_creds(&app.st, created["id"].as_i64().unwrap()).await.unwrap();
+    assert_eq!(creds.url.as_deref(), Some(nd2.uri().as_str()));
+    // Cambiar la URL cierra su sesión; vacía vuelve al de la instancia
+    let id = created["id"].as_i64().unwrap();
+    let path = format!("/api/v1/admin/users/{id}");
+    let patch = |body: Value| app.send(&ana, reqwest::Method::PATCH, &path, body);
+    assert_eq!(patch(json!({"navidrome_url": "ftp://x"})).await.0, 400);
+    assert_eq!(patch(json!({"navidrome_url": ""})).await.0, 200);
+    assert_eq!(app.get(&carla, "/api/v1/me").await.0, 401);
+    let (_, users) = app.get(&ana, "/api/v1/admin/users").await;
+    let c = users.as_array().unwrap().iter().find(|u| u["username"] == "carla").unwrap();
+    assert!(c["navidrome_url"].is_null());
 }
 
 #[tokio::test]
