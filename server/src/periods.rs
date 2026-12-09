@@ -17,6 +17,12 @@ pub enum PeriodKey {
     ThisYear,
     LastYear,
     AllTime,
+    /// Últimos N días naturales, contando hoy (periodos móviles).
+    Last7Days,
+    Last30Days,
+    Last90Days,
+    Last180Days,
+    Last365Days,
 }
 
 impl PeriodKey {
@@ -29,6 +35,11 @@ impl PeriodKey {
             "this_year" => Self::ThisYear,
             "last_year" => Self::LastYear,
             "all_time" => Self::AllTime,
+            "last_7d" => Self::Last7Days,
+            "last_30d" => Self::Last30Days,
+            "last_90d" => Self::Last90Days,
+            "last_180d" => Self::Last180Days,
+            "last_365d" => Self::Last365Days,
             _ => return None,
         })
     }
@@ -42,12 +53,30 @@ impl PeriodKey {
             Self::ThisYear => "this_year",
             Self::LastYear => "last_year",
             Self::AllTime => "all_time",
+            Self::Last7Days => "last_7d",
+            Self::Last30Days => "last_30d",
+            Self::Last90Days => "last_90d",
+            Self::Last180Days => "last_180d",
+            Self::Last365Days => "last_365d",
+        }
+    }
+
+    /// Días de un periodo móvil (`last_Nd`).
+    pub fn rolling_days(self) -> Option<i64> {
+        match self {
+            Self::Last7Days => Some(7),
+            Self::Last30Days => Some(30),
+            Self::Last90Days => Some(90),
+            Self::Last180Days => Some(180),
+            Self::Last365Days => Some(365),
+            _ => None,
         }
     }
 
     /// Periodo en curso (todavía no ha terminado).
     pub fn is_current(self) -> bool {
-        matches!(self, Self::ThisWeek | Self::ThisMonth | Self::ThisYear | Self::AllTime)
+        self.rolling_days().is_some()
+            || matches!(self, Self::ThisWeek | Self::ThisMonth | Self::ThisYear | Self::AllTime)
     }
 }
 
@@ -156,6 +185,14 @@ pub fn resolve(key: PeriodKey, tz: Tz, now: DateTime<Utc>, first_scrobble: Optio
         PeriodKey::LastMonth => (add_months(month, -1), month, Unit::Day),
         PeriodKey::ThisYear => (year, first_of_month(today.year() + 1, 1), Unit::Month),
         PeriodKey::LastYear => (first_of_month(today.year() - 1, 1), year, Unit::Month),
+        k @ (PeriodKey::Last7Days
+        | PeriodKey::Last30Days
+        | PeriodKey::Last90Days
+        | PeriodKey::Last180Days
+        | PeriodKey::Last365Days) => {
+            let n = k.rolling_days().unwrap_or(7);
+            (today - Duration::days(n - 1), today + Duration::days(1), Unit::Day)
+        }
         PeriodKey::AllTime => {
             let first = first_scrobble
                 .map(|t| DateTime::from_timestamp(t, 0).unwrap_or(now).with_timezone(&tz).date_naive())
@@ -185,6 +222,7 @@ pub fn resolve(key: PeriodKey, tz: Tz, now: DateTime<Utc>, first_scrobble: Optio
             let (pf, pt) = match key {
                 PeriodKey::ThisWeek | PeriodKey::LastWeek => (from_d - Duration::days(7), from_d),
                 PeriodKey::ThisMonth | PeriodKey::LastMonth => (add_months(from_d, -1), from_d),
+                k if k.rolling_days().is_some() => (from_d - Duration::days(k.rolling_days().unwrap_or(7)), from_d),
                 _ => (first_of_month(from_d.year() - 1, 1), from_d),
             };
             let (pf, pt) = (local_midnight(&tz, pf), local_midnight(&tz, pt));
@@ -310,6 +348,24 @@ mod tests {
         let (pf, pt) = p.previous.unwrap();
         assert_eq!(pf, p.from - 7 * 86400);
         assert_eq!(pt - pf, now.timestamp() - p.from);
+    }
+
+    #[test]
+    fn periodos_moviles_cuentan_hoy_y_los_n_dias_anteriores() {
+        // Miércoles 25-11-2026 12:00 en Madrid
+        let now = at("2026-11-25T11:00:00Z");
+        let p = resolve(PeriodKey::Last7Days, madrid(), now, None);
+        assert_eq!(p.buckets.len(), 7);
+        assert_eq!(p.buckets[0].label, "2026-11-19");
+        assert_eq!(p.buckets[6].label, "2026-11-25");
+        assert_eq!(p.to, at("2026-11-25T23:00:00Z").timestamp(), "termina al acabar hoy");
+        let (pf, _) = p.previous.unwrap();
+        assert_eq!(pf, local_midnight(&madrid(), NaiveDate::from_ymd_opt(2026, 11, 12).unwrap()));
+        assert!(PeriodKey::Last30Days.is_current());
+        let largo = resolve(PeriodKey::Last365Days, madrid(), now, None);
+        assert_eq!(largo.buckets.len(), 365);
+        assert_eq!(PeriodKey::parse("last_90d"), Some(PeriodKey::Last90Days));
+        assert_eq!(PeriodKey::Last180Days.as_str(), "last_180d");
     }
 
     #[test]

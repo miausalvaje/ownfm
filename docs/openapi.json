@@ -1237,7 +1237,12 @@
                 "last_month",
                 "this_year",
                 "last_year",
-                "all_time"
+                "all_time",
+                "last_7d",
+                "last_30d",
+                "last_90d",
+                "last_180d",
+                "last_365d"
               ],
               "default": "this_week"
             }
@@ -1332,7 +1337,12 @@
                 "last_month",
                 "this_year",
                 "last_year",
-                "all_time"
+                "all_time",
+                "last_7d",
+                "last_30d",
+                "last_90d",
+                "last_180d",
+                "last_365d"
               ],
               "default": "this_week"
             }
