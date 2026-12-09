@@ -901,3 +901,26 @@ async fn importacion_fallida_se_reanuda_por_donde_iba() {
         .count();
     assert_eq!(page1, 1, "al reanudar no se vuelve a pedir la página 1");
 }
+
+#[tokio::test]
+async fn periodos_moviles() {
+    let app = spawn().await;
+    let ana = app.login("ana", "secreto").await;
+    let now = Utc::now().timestamp();
+    for (dias, cancion) in [(0, "A"), (3, "B"), (20, "C"), (100, "D"), (300, "E")] {
+        app.add(ana.id, "Rosalía", cancion, "Motomami", now - dias * 86_400 - 3600, Some(137_000)).await;
+    }
+    for (periodo, esperadas, dias) in
+        [("last_7d", 2, 7), ("last_30d", 3, 30), ("last_90d", 3, 90), ("last_180d", 4, 180), ("last_365d", 5, 365)]
+    {
+        let (code, v) = app.get(&ana, &format!("/api/v1/stats?period={periodo}")).await;
+        assert_eq!(code, 200, "{v}");
+        assert_eq!(v["totals"]["plays"], esperadas, "{periodo}");
+        assert_eq!(v["period"]["unit"], "day");
+        assert_eq!(v["chart"].as_array().unwrap().len(), dias, "{periodo}");
+        let (code, t) = app.get(&ana, &format!("/api/v1/top/tracks?period={periodo}")).await;
+        assert_eq!((code, t["total"].as_i64()), (200, Some(esperadas)), "{periodo}");
+    }
+    let (code, _) = app.get(&ana, "/api/v1/stats?period=last_1d").await;
+    assert_eq!(code, 400);
+}

@@ -65,7 +65,7 @@ fn parse_period(p: Option<&str>) -> AppResult<PeriodKey> {
     let p = p.unwrap_or("this_week");
     PeriodKey::parse(p).ok_or_else(|| {
         AppError::BadRequest(format!(
-            "periodo desconocido: {p} (this_week, last_week, this_month, last_month, this_year, last_year, all_time)"
+            "periodo desconocido: {p} (this_week, last_week, this_month, last_month, this_year, last_year, all_time, last_7d, last_30d, last_90d, last_180d, last_365d)"
         ))
     })
 }

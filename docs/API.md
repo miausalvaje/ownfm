@@ -47,7 +47,7 @@ Reglas al guardar: misma canción del mismo usuario a ±60 s = duplicada; pistas
 
 ### Estadísticas (fase 2)
 
-Periodos (`period`): `this_week`, `last_week`, `this_month`, `last_month`, `this_year`, `last_year`, `all_time`. Se calculan con la zona horaria del usuario (`PATCH /api/v1/me`), con la semana desde el lunes. Los límites se calculan en hora local, así que los cambios de hora no rompen los días.
+Periodos (`period`): `this_week`, `last_week`, `this_month`, `last_month`, `this_year`, `last_year`, `all_time` y los móviles `last_7d`, `last_30d`, `last_90d`, `last_180d`, `last_365d` (los últimos N días naturales, contando hoy; se comparan con los N días anteriores). Se calculan con la zona horaria del usuario (`PATCH /api/v1/me`), con la semana desde el lunes. Los límites se calculan en hora local, así que los cambios de hora no rompen los días.
 
 | Método y ruta | Parámetros | Respuesta |
 |---|---|---|
